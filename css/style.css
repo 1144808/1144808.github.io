@@ -136,3 +136,26 @@ dialog .btn{font-size:1rem}
 .rot{display:flex;align-items:center;gap:.6em;font-size:calc(var(--u)*1.9);color:var(--cyan)}
 .rots{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*.4) calc(var(--u)*3)}
 .rot input{width:calc(var(--u)*17);accent-color:var(--cyan)}
+
+/* 3D：展開、樓層聚焦、拖曳視角、獲勝連線 */
+.cube{--k:7.5;--rx:58deg;--rz:-30deg}
+.cube.smooth{transition:transform .4s ease}
+.layer{transform-style:preserve-3d;transform:translateZ(calc((var(--z) - 1.5) * var(--k) * var(--u)));transition:transform .45s ease}
+.cube-wrap{touch-action:none;cursor:grab;transition:height .45s ease}
+.cube-wrap.grabbing{cursor:grabbing}
+.cubebox.wide .cube-wrap{height:calc(var(--u)*46)}
+.fl{position:absolute;left:100%;top:50%;margin-left:calc(var(--u)*1.2);padding:.25em .7em;white-space:nowrap;border:.12em solid #7d86c9;border-radius:999px;
+  background:#0a0d26;font-size:calc(var(--u)*1.8);color:var(--ink);transform-origin:0 50%;
+  transform:translateY(-50%) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1))}
+.fl[aria-pressed=true]{border-color:var(--amber);color:var(--amber);box-shadow:0 0 .8em #ffb23e88}
+.cube[data-focus] .layer:not(.focus){background:#0e0e2e18;border-color:#19f2ff22;box-shadow:none}
+.cube[data-focus] .layer:not(.focus) .cell{opacity:.16;pointer-events:none}
+.chip{border:.12em solid #7d86c9;background:#0a0d26;border-radius:999px;padding:.3em 1em;font-size:calc(var(--u)*1.9)}
+.chip[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 .8em #19f2ff77}
+.rots{align-items:center}
+.tip{font-size:calc(var(--u)*1.5);opacity:.6}
+.wl{position:absolute;left:0;top:0;height:0;transform-origin:0 0;transform-style:preserve-3d;transition:transform .45s ease;pointer-events:none}
+.wl i{position:absolute;left:0;top:calc(var(--u)*-.35);width:100%;height:calc(var(--u)*.7);border-radius:99px;background:#fff;
+  box-shadow:0 0 calc(var(--u)*1.2) var(--amber),0 0 calc(var(--u)*2.5) #fff8;animation:grow .5s .1s ease-out both}
+.wl i+i{transform:rotateX(90deg)}
+@keyframes grow{from{clip-path:inset(-30px 100% -30px -30px)}to{clip-path:inset(-30px -30px -30px -30px)}}
