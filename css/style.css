@@ -159,3 +159,5 @@ dialog .btn{font-size:1rem}
   box-shadow:0 0 calc(var(--u)*1.2) var(--amber),0 0 calc(var(--u)*2.5) #fff8;animation:grow .5s .1s ease-out both}
 .wl i+i{transform:rotateX(90deg)}
 @keyframes grow{from{clip-path:inset(-30px 100% -30px -30px)}to{clip-path:inset(-30px -30px -30px -30px)}}
+
+body.grabbing,body.grabbing *{cursor:grabbing!important;user-select:none}
