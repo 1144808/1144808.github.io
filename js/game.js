@@ -68,11 +68,21 @@ function cpuMove(b) {
   return safe[0];
 }
 
-/* ---------- 3D AI：搜尋 4 層 + 連線評分（很強，但先手玩家理論上有必勝路線） ---------- */
+/* ---------- 3D AI：限時迭代加深搜尋 + 雙重威脅偵測 + 強制應手延伸 ---------- */
 const W3 = [0, 1, 10, 150];
 const LT = Array.from({ length: 64 }, () => []);
 LINES3.forEach((L, k) => L.forEach(i => LT[i].push(k)));
 const wins3 = (b, i, who) => LT[i].some(k => LINES3[k].every(j => j === i || b[j] === who));
+// 在 i 落子後，是否同時形成兩個「不同」的必殺點（對手只能擋一個）
+function forkAt(b, i, me) {
+  const t = new Set();
+  for (const k of LT[i]) {
+    let m = 0, o = 0, n = 0, e = -1;
+    for (const j of LINES3[k]) { if (j === i) continue; if (b[j] === me) m++; else if (b[j]) o++; else { n++; e = j; } }
+    if (!o && m === 2 && n === 1) t.add(e);
+  }
+  return t.size >= 2;
+}
 function lineScore(b, i, me) {
   let s = 0;
   for (const k of LT[i]) { let m = 0, o = 0; for (const j of LINES3[k]) b[j] === me ? m++ : b[j] && o++; s += (o ? 0 : W3[m] + 1) + (m ? 0 : W3[o] * 0.8); }
@@ -83,29 +93,47 @@ function evalB(b, me) {
   for (const L of LINES3) { let m = 0, o = 0; for (const j of L) b[j] === me ? m++ : b[j] && o++; if (!o) s += W3[m]; else if (!m) s -= W3[o]; }
   return s;
 }
-const ordered = (b, em, me, n) => em.map(i => [lineScore(b, i, me) + lineScore(b, i, 3 - me) * 0.9 + Math.random(), i]).sort((x, y) => y[0] - x[0]).slice(0, n).map(x => x[1]);
+const ordered = (b, em, me, n, noise = 0) => em.map(i => [lineScore(b, i, me) + lineScore(b, i, 3 - me) * 0.9 +
+  (forkAt(b, i, me) ? 1e4 : 0) + (forkAt(b, i, 3 - me) ? 5e3 : 0) + Math.random() * noise, i])
+  .sort((x, y) => y[0] - x[0]).slice(0, n).map(x => x[1]);
+let deadline = 0;
 function negamax(b, d, me, alpha, beta) {
+  if (Date.now() > deadline) throw 0;
   const em = empties(b); if (!em.length) return 0;
   if (em.some(i => wins3(b, i, me))) return 1e5 + d;
-  if (d === 0) return evalB(b, me);
   const opp = 3 - me, th = em.filter(i => wins3(b, i, opp));
   if (th.length > 1) return -1e5 - d;
-  const mv = th.length ? th : ordered(b, em, me, 8);
+  if (!th.length && em.some(i => forkAt(b, i, me))) return 9e4 + d;   // 有雙重威脅且對手無殺招：必勝
+  if (d <= 0 && !th.length) return evalB(b, me);
+  const mv = th.length ? th : ordered(b, em, me, d >= 4 ? 12 : d >= 2 ? 9 : 7);
   let best = -Infinity;
   for (const i of mv) {
-    b[i] = me; const v = -negamax(b, d - 1, opp, -beta, -alpha); b[i] = 0;
+    b[i] = me; let v;
+    try { v = -negamax(b, th.length ? d : d - 1, opp, -beta, -alpha); } finally { b[i] = 0; }
     if (v > best) best = v; if (best > alpha) alpha = best; if (alpha >= beta) break;
   }
   return best;
 }
-function cpuMove3(b) {
-  const em = empties(b);
-  const w = em.find(i => wins3(b, i, CPU)); if (w !== undefined) return { i: w, p: 1 };
-  const th = em.filter(i => wins3(b, i, HUMAN));
-  const cand = th.length ? [th[0]] : ordered(b, em, CPU, 10);
-  let best = cand[0], bv = -Infinity;
-  for (const i of cand) { b[i] = CPU; const v = -negamax(b, 3, HUMAN, -Infinity, Infinity); b[i] = 0; if (v > bv) { bv = v; best = i; } }
-  return { i: best, p: 1 / (1 + Math.exp(-bv / 150)) };   // 3D 的「勝率」是評估分數換算的估計值
+function cpuMove3(b, me = CPU, ms = 1300) {
+  const opp = 3 - me, em = empties(b);
+  const w = em.find(i => wins3(b, i, me)); if (w !== undefined) return { i: w, p: 1 };
+  const th = em.filter(i => wins3(b, i, opp));
+  if (!th.length) { const f = em.find(i => forkAt(b, i, me)); if (f !== undefined) return { i: f, p: 0.97 }; }
+  let order = th.length ? [th[0]] : ordered(b, em, me, 14, 3), best = order[0], bv = 0;
+  deadline = Date.now() + ms;
+  for (let d = 2; d <= 8; d++) {
+    try {
+      const scored = [];
+      for (const i of order) {
+        b[i] = me; let v;
+        try { v = -negamax(b, d - 1, opp, -Infinity, Infinity); } finally { b[i] = 0; }
+        scored.push([v, i]);
+      }
+      scored.sort((x, y) => y[0] - x[0]); best = scored[0][1]; bv = scored[0][0]; order = scored.map(x => x[1]);
+      if (Math.abs(bv) > 8e4) break;
+    } catch (e) { break; }
+  }
+  return { i: best, p: 1 / (1 + Math.exp(-Math.max(-1500, Math.min(1500, bv)) / 150)) };
 }
 
 /* ---------- 儲存 ---------- */
@@ -146,6 +174,7 @@ const X = '<svg class="mark x" viewBox="0 0 100 100"><line x1="24" y1="24" x2="7
 const O = '<svg class="mark o" viewBox="0 0 100 100"><circle cx="50" cy="50" r="27"/></svg>';
 const cubeEl = $('cube');
 let cells = [], area = boardEl, board, busy, over;
+let spread = false, focus = -1, winLine = null;
 function buildBoard() {
   boardEl.querySelectorAll('.cell').forEach(c => c.remove()); cubeEl.innerHTML = ''; cells = [];
   const mk = (i, label) => {
@@ -163,9 +192,32 @@ function buildBoard() {
         c.addEventListener('mouseenter', () => hint(i)); c.addEventListener('mouseleave', () => hint(-1));
         L.appendChild(c); cells.push(c);
       }
+      const f = document.createElement('button'); f.className = 'fl'; f.textContent = `第 ${z + 1} 層`; f.setAttribute('aria-pressed', false);
+      f.addEventListener('click', () => { focus = focus === z ? -1 : z; layout3(); }); L.appendChild(f);
     }
-    area = cubeEl;
+    area = cubeEl; layout3();
   }
+}
+const cubeBox = $('cubeWrap');
+const gapK = () => spread ? 12 : focus >= 0 ? 10 : 7.5;
+function layout3() {
+  cubeEl.style.setProperty('--k', gapK()); cubeBox.classList.toggle('wide', spread || focus >= 0);
+  cubeEl.toggleAttribute('data-focus', focus >= 0);
+  cubeEl.querySelectorAll('.layer').forEach((L, z) => L.classList.toggle('focus', z === focus));
+  cubeEl.querySelectorAll('.fl').forEach((f, z) => f.setAttribute('aria-pressed', z === focus));
+  $('spreadBtn').setAttribute('aria-pressed', spread);
+  if (winLine) drawWin3();
+}
+// 在立方體的 3D 空間裡畫出獲勝的四連線
+function drawWin3() {
+  const S = cubeEl.offsetWidth; if (!S) return;
+  const c = S / 4, kz = gapK() * S / 28;
+  const P = i => [((i & 3) + .5) * c, (((i >> 2) & 3) + .5) * c, ((i >> 4) - 1.5) * kz];
+  const a = P(winLine[0]), e = P(winLine[3]), dx = e[0] - a[0], dy = e[1] - a[1], dz = e[2] - a[2], len = Math.hypot(dx, dy, dz);
+  let w = cubeEl.querySelector('.wl');
+  if (!w) { w = document.createElement('div'); w.className = 'wl'; w.innerHTML = '<i></i><i></i>'; cubeEl.appendChild(w); }
+  w.style.width = len + 'px';
+  w.style.transform = `translate3d(${a[0]}px,${a[1]}px,${a[2]}px) rotateZ(${Math.atan2(dy, dx)}rad) rotateY(${-Math.asin(dz / len)}rad)`;
 }
 // 滑過某格時，標出與它共用兩個座標的格子（同一條橫、直、縱線）
 const hint = i => cells.forEach((c, j) => c.classList.toggle('rel', i >= 0 &&
@@ -178,7 +230,7 @@ function place(i, who) {
 function newRound() {
   board = Array(9).fill(0); busy = over = false;
   cells.forEach(c => { c.className = 'cell'; c.innerHTML = ''; c.setAttribute('aria-label', c.dataset.l); });
-  area.className = mode === '2d' ? 'board' : 'cube'; winEl.innerHTML = '';
+  area.className = mode === '2d' ? 'board' : 'cube'; winEl.innerHTML = ''; winLine = null; cubeEl.querySelectorAll('.wl').forEach(e => e.remove());
   $('againBtn').hidden = true;
   say(KAO.high[0]); setStatus('你的回合^^');
 }
@@ -199,7 +251,7 @@ function check() {
   over = busy = true; area.classList.add('locked');
   if (w) {
     const line = LINES.find(L => L.every(i => board[i] === w));
-    line.forEach(i => cells[i].classList.add('win')); area.classList.add('done');
+    line.forEach(i => cells[i].classList.add('win')); area.classList.add('done'); if (mode === '3d') { winLine = line; drawWin3(); }
     const p = k => 50 + 100 * k, [a, , c] = line;
     winEl.innerHTML = `<line pathLength="1" x1="${p(a % 3)}" y1="${p(Math.floor(a / 3))}" x2="${p(c % 3)}" y2="${p(Math.floor(c / 3))}"/>`;
   }
@@ -235,8 +287,24 @@ function setMode(m) {
   buildBoard(); render(); if (!$('game').hidden) newRound();
 }
 document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => b.dataset.mode !== mode && setMode(b.dataset.mode)));
-$('rot').addEventListener('input', e => cubeEl.style.setProperty('--rz', e.target.value + 'deg'));
-$('tilt').addEventListener('input', e => cubeEl.style.setProperty('--rx', e.target.value + 'deg'));
+let view = { rx: 58, rz: -30 };
+const setView = () => { cubeEl.style.setProperty('--rx', view.rx + 'deg'); cubeEl.style.setProperty('--rz', view.rz + 'deg'); };
+const wrap = document.querySelector('.cube-wrap');
+let drag = null, moved = false;
+wrap.addEventListener('pointerdown', e => { if (e.button === 0) drag = { x: e.clientX, y: e.clientY, rx: view.rx, rz: view.rz, id: e.pointerId, on: false }; });
+wrap.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.on) { if (Math.hypot(dx, dy) < 6) return; drag.on = true; wrap.setPointerCapture(drag.id); wrap.classList.add('grabbing'); }
+  view.rz = drag.rz + dx * 0.5; view.rx = Math.max(20, Math.min(88, drag.rx - dy * 0.4)); setView();
+});
+const endDrag = () => { if (drag && drag.on) { moved = true; setTimeout(() => moved = false, 60); } drag = null; wrap.classList.remove('grabbing'); };
+wrap.addEventListener('pointerup', endDrag); wrap.addEventListener('pointercancel', endDrag);
+wrap.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);   // 拖曳後不當成點擊下棋
+$('resetBtn').addEventListener('click', () => { view = { rx: 58, rz: -30 }; cubeEl.classList.add('smooth'); setView(); setTimeout(() => cubeEl.classList.remove('smooth'), 500); });
+$('spreadBtn').addEventListener('click', () => { spread = !spread; layout3(); });
+addEventListener('resize', () => winLine && drawWin3());
+setView();
 setMode(mode);
 applyVol(); render();
 })();
