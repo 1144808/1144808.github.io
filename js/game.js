@@ -227,23 +227,30 @@ function place(i, who) {
   board[i] = who; cells[i].classList.add('filled'); cells[i].innerHTML = who === HUMAN ? X : O;
   cells[i].setAttribute('aria-label', `第 ${i + 1} 格：${who === HUMAN ? 'X' : 'O'}`); play('place');
 }
+let gen = 0, cpuFirst = load('ttt-first3', { v: true }).v !== false;
+function cpuTurn() {
+  busy = true; area.classList.add('locked'); setStatus('思考中<span class="dots">…</span>', true);
+  const g = gen;
+  setTimeout(() => {   // 小延遲讓「思考」被看見；若期間已換局或換模式就作廢
+    if (g !== gen) return;
+    const m = mode === '2d' ? cpuMove(board) : cpuMove3(board); place(m.i, CPU); setStatus('你的回合^^');
+    if (check()) return;
+    say(kaoByRate(m.p)); busy = false; area.classList.remove('locked');
+  }, 900);
+}
 function newRound() {
-  board = Array(9).fill(0); busy = over = false;
+  gen++; board = Array(mode === '2d' ? 9 : 64).fill(0); busy = over = false;
   cells.forEach(c => { c.className = 'cell'; c.innerHTML = ''; c.setAttribute('aria-label', c.dataset.l); });
   area.className = mode === '2d' ? 'board' : 'cube'; winEl.innerHTML = ''; winLine = null; cubeEl.querySelectorAll('.wl').forEach(e => e.remove());
   $('againBtn').hidden = true;
   say(KAO.high[0]); setStatus('你的回合^^');
+  if (mode === '3d' && cpuFirst) cpuTurn();
 }
 function humanPlay(i) {
   if (busy || over || board[i]) return;
   place(i, HUMAN);
   if (check()) return;
-  busy = true; area.classList.add('locked'); setStatus('思考中<span class="dots">…</span>', true);
-  setTimeout(() => {   // 小延遲讓「思考」被看見
-    const m = mode === '2d' ? cpuMove(board) : cpuMove3(board); place(m.i, CPU); setStatus('你的回合^^');
-    if (check()) return;
-    say(kaoByRate(m.p)); busy = false; area.classList.remove('locked');
-  }, 900);
+  cpuTurn();
 }
 function check() {
   const w = winner(board);
@@ -303,6 +310,9 @@ stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercan
 stage.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);   // 拖曳後不當成點擊下棋
 $('resetBtn').addEventListener('click', () => { focus = -1; layout3(); view = { rx: 58, rz: -30 }; cubeEl.classList.add('smooth'); setView(); setTimeout(() => cubeEl.classList.remove('smooth'), 500); });
 $('spreadBtn').addEventListener('click', () => { spread = !spread; layout3(); });
+const updFirst = () => $('firstBtn').textContent = '先手：' + (cpuFirst ? '電腦' : '玩家');
+$('firstBtn').addEventListener('click', () => { cpuFirst = !cpuFirst; save('ttt-first3', { v: cpuFirst }); updFirst(); if (!$('game').hidden) newRound(); });
+updFirst();
 addEventListener('resize', () => winLine && drawWin3());
 setView();
 setMode(mode);
