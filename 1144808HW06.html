@@ -53,8 +53,9 @@
   <div class="cubebox" id="cubeWrap" hidden>
     <div class="cube-wrap"><div class="cube" id="cube"></div></div>
     <div class="rots">
-      <label class="rot">左右旋轉<input type="range" id="rot" min="-60" max="60" value="-30" aria-label="左右旋轉視角"></label>
-      <label class="rot">上下俯仰<input type="range" id="tilt" min="40" max="80" value="58" aria-label="上下移動視角"></label>
+      <button id="spreadBtn" class="chip" aria-pressed="false">平面展開</button>
+      <button id="resetBtn" class="chip">回復視角</button>
+      <span class="tip">按住左鍵拖曳可旋轉視角；點右側「第 N 層」可聚焦</span>
     </div>
   </div>
 
