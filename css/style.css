@@ -165,3 +165,5 @@ body.grabbing,body.grabbing *{cursor:grabbing!important;user-select:none}
 /* 樓層按鈕：以按鈕中心為準，離棋盤再遠一點，轉到各角度都不壓到自己的棋盤 */
 .fl{margin-left:calc(var(--u)*6);transform-origin:50% 50%;
   transform:translate(-50%,-50%) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1))}
+
+.chip:disabled{opacity:.35;cursor:default}
