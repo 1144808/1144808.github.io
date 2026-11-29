@@ -301,7 +301,7 @@ stage.addEventListener('pointermove', e => {
 const endDrag = () => { if (drag && drag.on) { moved = true; setTimeout(() => moved = false, 60); } drag = null; document.body.classList.remove('grabbing'); };
 stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
 stage.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);   // 拖曳後不當成點擊下棋
-$('resetBtn').addEventListener('click', () => { view = { rx: 58, rz: -30 }; cubeEl.classList.add('smooth'); setView(); setTimeout(() => cubeEl.classList.remove('smooth'), 500); });
+$('resetBtn').addEventListener('click', () => { focus = -1; layout3(); view = { rx: 58, rz: -30 }; cubeEl.classList.add('smooth'); setView(); setTimeout(() => cubeEl.classList.remove('smooth'), 500); });
 $('spreadBtn').addEventListener('click', () => { spread = !spread; layout3(); });
 addEventListener('resize', () => winLine && drawWin3());
 setView();
