@@ -289,18 +289,18 @@ function setMode(m) {
 document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => b.dataset.mode !== mode && setMode(b.dataset.mode)));
 let view = { rx: 58, rz: -30 };
 const setView = () => { cubeEl.style.setProperty('--rx', view.rx + 'deg'); cubeEl.style.setProperty('--rz', view.rz + 'deg'); };
-const wrap = document.querySelector('.cube-wrap');
+const stage = $('game'), SKIP = '.modes,.actions,.score,.radio,.rots,.chip,.btn,input,dialog';   // 整個遊戲畫面（含左右空白處）都能拖曳
 let drag = null, moved = false;
-wrap.addEventListener('pointerdown', e => { if (e.button === 0) drag = { x: e.clientX, y: e.clientY, rx: view.rx, rz: view.rz, id: e.pointerId, on: false }; });
-wrap.addEventListener('pointermove', e => {
+stage.addEventListener('pointerdown', e => { if (mode === '3d' && e.button === 0 && !e.target.closest(SKIP)) drag = { x: e.clientX, y: e.clientY, rx: view.rx, rz: view.rz, id: e.pointerId, on: false }; });
+stage.addEventListener('pointermove', e => {
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if (!drag.on) { if (Math.hypot(dx, dy) < 6) return; drag.on = true; wrap.setPointerCapture(drag.id); wrap.classList.add('grabbing'); }
-  view.rz = drag.rz + dx * 0.5; view.rx = Math.max(20, Math.min(88, drag.rx - dy * 0.4)); setView();
+  if (!drag.on) { if (Math.hypot(dx, dy) < 6) return; drag.on = true; stage.setPointerCapture(drag.id); document.body.classList.add('grabbing'); }
+  view.rz = drag.rz - dx * 0.5; view.rx = Math.max(20, Math.min(88, drag.rx - dy * 0.4)); setView();
 });
-const endDrag = () => { if (drag && drag.on) { moved = true; setTimeout(() => moved = false, 60); } drag = null; wrap.classList.remove('grabbing'); };
-wrap.addEventListener('pointerup', endDrag); wrap.addEventListener('pointercancel', endDrag);
-wrap.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);   // 拖曳後不當成點擊下棋
+const endDrag = () => { if (drag && drag.on) { moved = true; setTimeout(() => moved = false, 60); } drag = null; document.body.classList.remove('grabbing'); };
+stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+stage.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);   // 拖曳後不當成點擊下棋
 $('resetBtn').addEventListener('click', () => { view = { rx: 58, rz: -30 }; cubeEl.classList.add('smooth'); setView(); setTimeout(() => cubeEl.classList.remove('smooth'), 500); });
 $('spreadBtn').addEventListener('click', () => { spread = !spread; layout3(); });
 addEventListener('resize', () => winLine && drawWin3());
