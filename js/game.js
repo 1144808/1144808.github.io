@@ -236,6 +236,7 @@ function setMode(m) {
 }
 document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => b.dataset.mode !== mode && setMode(b.dataset.mode)));
 $('rot').addEventListener('input', e => cubeEl.style.setProperty('--rz', e.target.value + 'deg'));
+$('tilt').addEventListener('input', e => cubeEl.style.setProperty('--rx', e.target.value + 'deg'));
 setMode(mode);
 applyVol(); render();
 })();
