@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>霓虹井字棋 | PC-000</title>
+<title>1144808HW06</title>
 <link rel="icon" type="image/svg+xml" href="assets/images/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,7 +52,10 @@
 
   <div class="cubebox" id="cubeWrap" hidden>
     <div class="cube-wrap"><div class="cube" id="cube"></div></div>
-    <label class="rot">視角<input type="range" id="rot" min="-60" max="60" value="-30" aria-label="旋轉視角"></label>
+    <div class="rots">
+      <label class="rot">左右旋轉<input type="range" id="rot" min="-60" max="60" value="-30" aria-label="左右旋轉視角"></label>
+      <label class="rot">上下俯仰<input type="range" id="tilt" min="40" max="80" value="58" aria-label="上下移動視角"></label>
+    </div>
   </div>
 
   <section class="score" aria-label="計分板">
