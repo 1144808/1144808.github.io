@@ -223,27 +223,54 @@ function drawWin3() {
 const hint = i => cells.forEach((c, j) => c.classList.toggle('rel', i >= 0 &&
   (((i >> 4) === (j >> 4)) + (((i >> 2) & 3) === ((j >> 2) & 3)) + ((i & 3) === (j & 3))) >= 2));
 
-function place(i, who) {
+function place(i, who, replay) {
+  if (!replay) { hist.push({ i, who }); redoSt = []; }
   board[i] = who; cells[i].classList.add('filled'); cells[i].innerHTML = who === HUMAN ? X : O;
   cells[i].setAttribute('aria-label', `第 ${i + 1} 格：${who === HUMAN ? 'X' : 'O'}`); play('place');
 }
-let gen = 0, cpuFirst = load('ttt-first3', { v: true }).v !== false;
+let gen = 0, cpuFirst = load('ttt-first3', { v: false }).v === true;   // 預設：玩家先手
+let hist = [], redoSt = [], snap = null;   // 走棋紀錄 / 可重做的步 / 本局結算前的計分快照
+function upd() {
+  const idle = !busy || over;
+  $('undoBtn').disabled = !(idle && hist.some(h => h.who === HUMAN));
+  $('redoBtn').disabled = !(idle && redoSt.length);
+}
+function unplace(i) { board[i] = 0; cells[i].className = 'cell'; cells[i].innerHTML = ''; cells[i].setAttribute('aria-label', cells[i].dataset.l); }
+function undo() {   // 退回到「玩家上一次下棋之前」（連同電腦的回應一起收回）
+  if ($('undoBtn').disabled) return;
+  gen++; let m;
+  do { m = hist.pop(); redoSt.unshift(m); unplace(m.i); } while (m.who !== HUMAN);
+  if (over) {
+    over = false; score = snap; save(SK(), score); render();   // 已結算的勝負一併還原
+    cells.forEach(c => c.classList.remove('win')); area.classList.remove('done', 'shake', 'dim');
+    winEl.innerHTML = ''; winLine = null; cubeEl.querySelectorAll('.wl').forEach(e => e.remove()); $('againBtn').hidden = true;
+  }
+  busy = false; area.classList.remove('locked'); say(KAO.high[0]); setStatus('你的回合^^'); upd();
+}
+function redo() {
+  if ($('redoBtn').disabled) return;
+  gen++; let m = redoSt.shift(); place(m.i, m.who, true); hist.push(m);
+  if (check()) return;
+  if (redoSt.length && redoSt[0].who === CPU) { m = redoSt.shift(); place(m.i, CPU, true); hist.push(m); if (check()) return; }
+  busy = false; area.classList.remove('locked'); setStatus('你的回合^^'); upd();
+}
 function cpuTurn() {
-  busy = true; area.classList.add('locked'); setStatus('思考中<span class="dots">…</span>', true);
+  busy = true; area.classList.add('locked'); setStatus('思考中<span class="dots">…</span>', true); upd();
   const g = gen;
   setTimeout(() => {   // 小延遲讓「思考」被看見；若期間已換局或換模式就作廢
     if (g !== gen) return;
     const m = mode === '2d' ? cpuMove(board) : cpuMove3(board); place(m.i, CPU); setStatus('你的回合^^');
     if (check()) return;
-    say(kaoByRate(m.p)); busy = false; area.classList.remove('locked');
+    say(kaoByRate(m.p)); busy = false; area.classList.remove('locked'); upd();
   }, 900);
 }
 function newRound() {
-  gen++; board = Array(mode === '2d' ? 9 : 64).fill(0); busy = over = false;
+  gen++; hist = []; redoSt = []; board = Array(mode === '2d' ? 9 : 64).fill(0); busy = over = false;
   cells.forEach(c => { c.className = 'cell'; c.innerHTML = ''; c.setAttribute('aria-label', c.dataset.l); });
   area.className = mode === '2d' ? 'board' : 'cube'; winEl.innerHTML = ''; winLine = null; cubeEl.querySelectorAll('.wl').forEach(e => e.remove());
   $('againBtn').hidden = true;
   say(KAO.high[0]); setStatus('你的回合^^');
+  upd();
   if (mode === '3d' && cpuFirst) cpuTurn();
 }
 function humanPlay(i) {
@@ -255,7 +282,7 @@ function humanPlay(i) {
 function check() {
   const w = winner(board);
   if (!w && empties(board).length) return false;
-  over = busy = true; area.classList.add('locked');
+  over = busy = true; snap = { ...score }; area.classList.add('locked');
   if (w) {
     const line = LINES.find(L => L.every(i => board[i] === w));
     line.forEach(i => cells[i].classList.add('win')); area.classList.add('done'); if (mode === '3d') { winLine = line; drawWin3(); }
@@ -265,7 +292,7 @@ function check() {
   if (w === CPU)        { score.c++; score.s = 0; play('lose'); say(pick(KAO.cpuWin));   setStatus('PC-000 獲勝'); }
   else if (w === HUMAN) { score.p++; score.s++;   play('win');  say(pick(KAO.humanWin)); setStatus('你贏了！'); }
   else                  { score.d++; score.s = 0; play('draw'); say(pick(KAO.draw));     setStatus('平手'); area.classList.add('shake', 'dim'); }
-  save(SK(), score); render(); $('againBtn').hidden = false; $('againBtn').focus();
+  save(SK(), score); render(); $('againBtn').hidden = false; $('againBtn').focus(); upd();
   return true;
 }
 function render() {
@@ -313,6 +340,8 @@ $('spreadBtn').addEventListener('click', () => { spread = !spread; layout3(); })
 const updFirst = () => $('firstBtn').textContent = '先手：' + (cpuFirst ? '電腦' : '玩家');
 $('firstBtn').addEventListener('click', () => { cpuFirst = !cpuFirst; save('ttt-first3', { v: cpuFirst }); updFirst(); if (!$('game').hidden) newRound(); });
 updFirst();
+$('undoBtn').addEventListener('click', undo); $('redoBtn').addEventListener('click', redo);
+$('restartBtn').addEventListener('click', () => newRound());
 addEventListener('resize', () => winLine && drawWin3());
 setView();
 setMode(mode);
