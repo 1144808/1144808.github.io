@@ -1,5 +1,5 @@
 :root{
-  --u:clamp(3.4px,min(1vw,.95vh),11px);
+  --u:clamp(3.4px,min(1vw,.85vh),11px);
   --bg:#06061a; --ink:#e8f3ff; --cyan:#19f2ff; --pink:#ff3ea5; --amber:#ffb23e; --metal:#1b1d3a;
 }
 *{box-sizing:border-box}
@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes flick{0%,18%,22%,60%,100%{opacity:1}20%,62%{opacity:.35}}
 
 /* 場景 */
-.game{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.5);padding:calc(var(--u)*1.5) 1rem calc(var(--u)*2)}
+.game{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1.5);padding:calc(var(--u)*3) 1.5rem calc(var(--u)*3)}
 .robot-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:calc(var(--u)*2)}
 .plate{writing-mode:vertical-rl;letter-spacing:.3em;font-weight:900;font-size:calc(var(--u)*2.6);padding:calc(var(--u)*1.2) calc(var(--u)*.8);
   border:.12em solid var(--amber);color:var(--amber);border-radius:.4em;text-shadow:0 0 .6em var(--amber);align-self:center}
@@ -73,7 +73,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .knob[aria-pressed=true]{background:var(--amber);color:#2a1b0b}
 
 /* 棋盤（稍微俯視 2.5D） */
-.table{perspective:calc(var(--u)*110);padding:calc(var(--u)*1) 0 calc(var(--u)*3)}
+.table{perspective:calc(var(--u)*110);margin-top:calc(var(--u)*-9);padding:0 0 calc(var(--u)*3)}
 .board{--s:calc(var(--u)*48);position:relative;width:var(--s);height:var(--s);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);
   transform:rotateX(38deg);transform-origin:50% 100%;border-radius:calc(var(--u)*2);
   background:linear-gradient(#0e0e2e,#050512);box-shadow:0 0 calc(var(--u)*4) #19f2ff44,0 calc(var(--u)*2.5) 0 #02020a,0 calc(var(--u)*3) calc(var(--u)*3) #000}
@@ -110,7 +110,7 @@ dialog::backdrop{background:#000a}
 dialog .btn{font-size:1rem}
 
 @media (max-width:700px){
-  :root{--u:clamp(3px,min(1.9vw,.9vh),11px)}
+  :root{--u:clamp(3px,min(1.9vw,.68vh),11px)}
   .plate{writing-mode:horizontal-tb;order:-1;width:100%;text-align:center}
 }
 @media (prefers-reduced-motion:reduce){
