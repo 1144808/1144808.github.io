@@ -15,6 +15,7 @@
 <section id="title" class="title">
   <h1 class="logo"><span class="lx">井</span><span class="lo">字</span>棋</h1>
   <p class="sub">對手：PC-000，後手，不敗</p>
+  <div class="modes" role="group" aria-label="遊戲模式"><button data-mode="2d" aria-pressed="true">傳統 3×3</button><button data-mode="3d" aria-pressed="false">3D 立體 4×4×4</button></div>
   <button id="startBtn" class="btn big">遊戲開始</button>
 </section>
 
@@ -43,10 +44,15 @@
     </aside>
   </div>
 
-  <div class="table">
+  <div class="table" id="boardWrap">
     <div class="board" id="board">
       <svg class="winline" id="winline" viewBox="0 0 300 300" aria-hidden="true"></svg>
     </div>
+  </div>
+
+  <div class="cubebox" id="cubeWrap" hidden>
+    <div class="cube-wrap"><div class="cube" id="cube"></div></div>
+    <label class="rot">視角<input type="range" id="rot" min="-60" max="60" value="-30" aria-label="旋轉視角"></label>
   </div>
 
   <section class="score" aria-label="計分板">
@@ -57,6 +63,7 @@
     <div><b id="sT">0</b>總戰績</div>
   </section>
   <div class="actions">
+    <div class="modes" role="group" aria-label="遊戲模式"><button data-mode="2d" aria-pressed="true">傳統 3×3</button><button data-mode="3d" aria-pressed="false">3D 立體 4×4×4</button></div>
     <button id="againBtn" class="btn" hidden>再來一局</button>
     <button id="clearBtn" class="btn ghost">清除計分</button>
   </div>
