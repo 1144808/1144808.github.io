@@ -125,7 +125,7 @@ dialog .btn{font-size:1rem}
 .cubebox{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.4)}
 .cube-wrap{position:relative;width:calc(var(--u)*46);height:calc(var(--u)*37);perspective:calc(var(--u)*120)}
 .cube{position:absolute;left:50%;top:50%;width:calc(var(--u)*28);height:calc(var(--u)*28);margin:calc(var(--u)*-14) 0 0 calc(var(--u)*-14);
-  transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(var(--rz,-30deg))}
+  transform-style:preserve-3d;transform:rotateX(var(--rx,58deg)) rotateZ(var(--rz,-30deg))}
 .layer{--gap:calc(var(--u)*7.5);position:absolute;inset:0;display:grid;grid:repeat(4,1fr)/repeat(4,1fr);
   transform:translateZ(calc((var(--z) - 1.5) * var(--gap)));background:#0e0e2e66;border:.2em solid #19f2ffaa;border-radius:calc(var(--u)*1);
   box-shadow:0 0 calc(var(--u)*2) #19f2ff44,inset 0 0 calc(var(--u)*2) #19f2ff22}
@@ -134,4 +134,5 @@ dialog .btn{font-size:1rem}
 .cube.locked .cell{cursor:default}
 .cube.done .cell:not(.win){opacity:.3}
 .rot{display:flex;align-items:center;gap:.6em;font-size:calc(var(--u)*1.9);color:var(--cyan)}
-.rot input{width:calc(var(--u)*24);accent-color:var(--cyan)}
+.rots{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*.4) calc(var(--u)*3)}
+.rot input{width:calc(var(--u)*17);accent-color:var(--cyan)}
