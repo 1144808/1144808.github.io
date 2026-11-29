@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>霓虹井字棋 | PC-000</title>
+<link rel="icon" type="image/svg+xml" href="assets/images/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<section id="title" class="title">
+  <h1 class="logo"><span class="lx">井</span><span class="lo">字</span>棋</h1>
+  <p class="sub">對手：PC-000，後手，不敗</p>
+  <button id="startBtn" class="btn big">遊戲開始</button>
+</section>
+
+<main id="game" class="game" hidden>
+  <div class="robot-row">
+    <div class="plate" aria-label="機器人名稱">PC-000</div>
+
+    <div class="robot">
+      <div class="head">
+        <div class="screen" id="screen">
+          <div class="face" id="face" aria-live="polite"></div>
+          <div class="status" id="status"></div>
+          <div class="ring" id="ring" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="neck"></div>
+      <div class="shoulders"></div>
+    </div>
+
+    <aside class="radio" aria-label="收音機音量控制">
+      <div class="antenna"></div>
+      <div class="grille"></div>
+      <label>音樂<input type="range" id="volM" min="0" max="100" aria-label="背景音樂音量"></label>
+      <label>音效<input type="range" id="volS" min="0" max="100" aria-label="音效音量"></label>
+      <button id="muteBtn" class="knob" aria-pressed="false">靜音</button>
+    </aside>
+  </div>
+
+  <div class="table">
+    <div class="board" id="board">
+      <svg class="winline" id="winline" viewBox="0 0 300 300" aria-hidden="true"></svg>
+    </div>
+  </div>
+
+  <section class="score" aria-label="計分板">
+    <div><b id="sP">0</b>玩家勝</div>
+    <div><b id="sC">0</b>電腦勝</div>
+    <div><b id="sD">0</b>平手</div>
+    <div><b id="sS">0</b>連勝</div>
+    <div><b id="sT">0</b>總戰績</div>
+  </section>
+  <div class="actions">
+    <button id="againBtn" class="btn" hidden>再來一局</button>
+    <button id="clearBtn" class="btn ghost">清除計分</button>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <p>確定要清除所有計分嗎？此動作無法復原。</p>
+    <div class="actions">
+      <button value="cancel" class="btn ghost">取消</button>
+      <button value="ok" class="btn">確定清除</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/game.js"></script>
+</body>
+</html>
