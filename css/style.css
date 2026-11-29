@@ -103,7 +103,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   font-size:calc(var(--u)*1.9);text-align:center}
 .score div{padding:calc(var(--u)*.8);border:.1em solid #3b3f7a;border-radius:.6em;background:#0a0d26}
 .score b{display:block;font-size:calc(var(--u)*3.6);color:var(--cyan);text-shadow:0 0 .4em var(--cyan)}
-.actions{display:flex;gap:calc(var(--u)*1.5);justify-content:center;min-height:calc(var(--u)*5)}
+.actions{flex-wrap:wrap;align-items:center;display:flex;gap:calc(var(--u)*1.5);justify-content:center;min-height:calc(var(--u)*5)}
 
 dialog{border:.15em solid var(--pink);border-radius:1em;background:#10112c;color:var(--ink);padding:1.5rem;max-width:min(90vw,24rem);text-align:center}
 dialog::backdrop{background:#000a}
@@ -116,3 +116,22 @@ dialog .btn{font-size:1rem}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+/* 模式切換與 3D 立體棋盤 */
+.modes{display:flex;gap:calc(var(--u)*1);justify-content:center}
+.modes button{border:.12em solid #7d86c9;background:#0a0d26;border-radius:999px;padding:.3em 1em;font-size:calc(var(--u)*1.9)}
+.title .modes button{font-size:calc(var(--u)*2.4)}
+.modes button[aria-pressed=true]{border-color:var(--pink);color:var(--pink);box-shadow:0 0 .8em #ff3ea577}
+.cubebox{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.4)}
+.cube-wrap{position:relative;width:calc(var(--u)*46);height:calc(var(--u)*37);perspective:calc(var(--u)*120)}
+.cube{position:absolute;left:50%;top:50%;width:calc(var(--u)*28);height:calc(var(--u)*28);margin:calc(var(--u)*-14) 0 0 calc(var(--u)*-14);
+  transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(var(--rz,-30deg))}
+.layer{--gap:calc(var(--u)*7.5);position:absolute;inset:0;display:grid;grid:repeat(4,1fr)/repeat(4,1fr);
+  transform:translateZ(calc((var(--z) - 1.5) * var(--gap)));background:#0e0e2e66;border:.2em solid #19f2ffaa;border-radius:calc(var(--u)*1);
+  box-shadow:0 0 calc(var(--u)*2) #19f2ff44,inset 0 0 calc(var(--u)*2) #19f2ff22}
+.layer .cell:nth-child(n){padding:calc(var(--u)*.6);border:.1em solid #19f2ff55}
+.cell.rel{background:#ff3ea533}
+.cube.locked .cell{cursor:default}
+.cube.done .cell:not(.win){opacity:.3}
+.rot{display:flex;align-items:center;gap:.6em;font-size:calc(var(--u)*1.9);color:var(--cyan)}
+.rot input{width:calc(var(--u)*24);accent-color:var(--cyan)}
