@@ -1,13 +1,16 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>1144808HW07</title>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>1144808HW07 ドキドキ♡~與美少女的土耳其鹽湖黑白棋~</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;font-family:"Microsoft JhengHei",sans-serif;background:#cde}canvas{display:block}
 .fx{position:fixed;inset:0}
-#blur{backdrop-filter:blur(9px);background:#fff3;display:flex;align-items:center;justify-content:center;z-index:5}
+#blur{backdrop-filter:blur(9px);background:#fff3;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:5}
 #mn{display:none;gap:30px}
-.b{font:700 26px "Microsoft JhengHei",sans-serif;padding:16px 44px;border:0;border-radius:40px;background:#2a6f6a;color:#fff;cursor:pointer;box-shadow:0 4px 14px #0004}.b:hover{background:#3a8f88}
+.b{font:700 26px "Microsoft JhengHei",sans-serif;padding:16px 44px;border:0;border-radius:40px;background:#2a6f6a;color:#fff;cursor:pointer;box-shadow:0 4px 14px #0004}.b:hover{background:#3a8f88}.b:disabled{opacity:.6;cursor:wait}
+#ti{text-align:center;color:#fff;margin-bottom:34px;font-family:"Yu Gothic","Meiryo","Microsoft JhengHei",sans-serif;text-shadow:0 0 16px #8c7bff,0 0 38px #5a6cff,0 2px 4px #0006}
+#ti h1{margin:0;font-size:88px;letter-spacing:6px}#ti h2{margin:6px 0 10px;font-size:28px;font-weight:700}#ti small{font-size:16px;opacity:.85;letter-spacing:3px}
+#hud{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#0009;color:#fff;padding:6px 24px;border-radius:30px;font-size:20px;display:none;z-index:3;border:1px solid #fff5;pointer-events:none;white-space:nowrap}
 .dl{position:fixed;left:10%;right:10%;min-height:90px;background:#000c;color:#fff;font-size:26px;padding:22px 32px;border-radius:12px;display:none;z-index:6;border:2px solid #fff8;pointer-events:none}
-#dT{top:24px}#dB{bottom:150px}
+#dT{top:64px}#dB{bottom:150px}
 #cards{position:fixed;bottom:-34px;left:50%;transform:translateX(-50%);display:none;gap:14px;z-index:4}
 .cd{width:96px;height:140px;background:#fffdf5;border:3px solid #345;border-radius:10px;text-align:center;padding-top:12px;font-weight:700;cursor:grab;user-select:none;touch-action:none;transition:transform .25s,opacity .5s,filter .25s}
 .cd i{font-style:normal;font-size:42px;display:block}
@@ -25,9 +28,9 @@
 #sl{display:none;position:absolute;bottom:48px;left:14px;height:110px;width:20px;writing-mode:vertical-lr;direction:rtl}
 #sn:hover #sl{display:block}
 </style></head><body>
-<div id="blur" class="fx"><button class="b" id="st">開始遊戲</button><div id="mn"><button class="b" id="ag">再來一局</button><button class="b" id="ex">結束遊戲</button></div></div>
+<div id="blur" class="fx"><div id="ti"><h1>ドキドキ♡</h1><h2>~與美少女的土耳其鹽湖黑白棋~</h2><small>1144808HW07</small></div><button class="b" id="st" disabled>載入中… 0%</button><div id="mn"><button class="b" id="ag">再來一局</button><button class="b" id="ex">結束遊戲</button></div></div>
 <div id="dT" class="dl"></div><div id="dB" class="dl"></div><div id="cards"></div>
-<div id="cL" class="ct">黑:0</div><div id="cR" class="ct">白:0</div><div id="sp">點擊空白鍵可加速</div><div id="lg"></div>
+<div id="cL" class="ct">黑:0</div><div id="cR" class="ct">白:0</div><div id="sp">按住空白鍵可加速</div><div id="hud"></div><div id="lg"></div>
 <div id="sn"><input id="sl" type="range" min="0" max="100" value="40"><div id="ic">🔊<b id="x">✕</b></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
@@ -55,11 +58,12 @@ let e=0;for(let i=0;i<64;i++)if(!b[i])e++;const md=e<=8?e:e<=12?10:e<=18?8:e<=30
 try{for(let d=1;d<=md;d++){let bs=-1e9,cur=ms[0],a=-1e9;
 for(const m of ms){const s=mm(ap(b,m,2),d-1,a,1e9,1,0,end);if(s>bs){bs=s;cur=m}a=Math.max(a,bs)}
 bm=cur;ms.splice(ms.indexOf(cur),1);ms.unshift(cur)}}catch(_){}return bm}
-return{fl,gen,best}}
+function rank(b){const ms=gen(b,1),end=Date.now()+800,o=[];for(const m of ms)o.push([m,mm(ap(b,m,1),3,-1e9,1e9,2,end)]);return o}
+return{fl,gen,best,rank}}
 const eng=E(),WU=URL.createObjectURL(new Blob([`const e=(${E})();onmessage=m=>postMessage(e.best(m.data,2800))`]));
 
 /* ===== 狀態 ===== */
-let zoom=0,bgOff=0,B=new Int8Array(64),turn=1,mode='title',busy=false,gv=0,hist=[],log=[],spd=1,talk=0,wk,pcs=[],tws=[],muted=true,touched=0,v=.4,walk=0;
+let zoom=0,bgOff=0,lastQ=0,idle=0,idleN=0,fl2=[],B=new Int8Array(64),turn=1,mode='title',busy=false,gv=0,hist=[],log=[],spd=1,talk=0,wk,pcs=[],tws=[],muted=true,touched=0,v=.4,walk=0;
 
 /* ===== 聲音 ===== */
 const bg=new Audio();bg.loop=true;let bn='';
@@ -68,8 +72,11 @@ const bgp=()=>{if(!bgOff)bg.play().catch(()=>{})};
 let wlA=null;const playWL=n=>{if(muted)return;wlA=new Audio(P+n);wlA.volume=v;wlA.play().catch(()=>{})},stopWL=()=>{if(wlA){wlA.pause();wlA=null}};
 const vol=()=>{bg.volume=muted?0:v;$('x').style.display=muted?'block':'none'};
 const se=(n,r=1)=>{if(muted)return;const a=new Audio(P+n);a.volume=v;a.playbackRate=r;a.play().catch(()=>{})};
+try{const x=localStorage.getItem('hw07vol');if(x!==null&&!isNaN(+x)){v=Math.min(1,Math.max(0,+x));$('sl').value=v*100}}catch(_){}
+let ac=null;
+function blip(){if(muted||v<.01)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=520+Math.random()*130;g.gain.setValueAtTime(.07*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.06)}catch(_){}}
 $('ic').onclick=()=>{touched=1;muted=!muted;if(!muted&&!bn)setBg('bgm.wav');vol();bgp()};
-$('sl').oninput=e=>{v=e.target.value/100;touched=1;if(v>0&&muted)muted=false;if(!muted&&!bn)setBg('bgm.wav');vol();bgp()};
+$('sl').oninput=e=>{v=e.target.value/100;try{localStorage.setItem('hw07vol',v)}catch(_){}touched=1;if(v>0&&muted)muted=false;if(!muted&&!bn)setBg('bgm.wav');vol();bgp()};
 vol();
 
 /* ===== 3D 場景：土耳其鹽湖 ===== */
@@ -97,6 +104,11 @@ S.add(new THREE.AmbientLight(0x8a90d8,.7));const dl=new THREE.DirectionalLight(0
 Object.assign(dl.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:40});dl.shadow.bias=-.0008;S.add(dl);
 const cr=[];for(let i=0;i<70;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.1),new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(.5+Math.random()*.4,.8,.8),transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));m.position.set((Math.random()-.5)*30,Math.random()*6+.3,(Math.random()-.5)*30);cr.push(m);S.add(m)}
 const gl=new THREE.Mesh(new THREE.PlaneGeometry(18,18),new THREE.MeshBasicMaterial({map:cv(256,256,g=>{const q=g.createRadialGradient(128,128,40,128,128,128);q.addColorStop(0,'rgba(120,220,255,.55)');q.addColorStop(1,'rgba(120,220,255,0)');g.fillStyle=q;g.fillRect(0,0,256,256)}),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));gl.rotation.x=-Math.PI/2;gl.position.y=.7;S.add(gl);
+const mt=cv(128,8,g=>{const q=g.createLinearGradient(0,0,128,0);q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(1,'rgba(255,255,255,1)');g.fillStyle=q;g.fillRect(0,0,128,8)});
+let mets=[];
+function shoot(){const m=new THREE.Mesh(new THREE.PlaneGeometry(16,.25),new THREE.MeshBasicMaterial({map:mt,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));m.rotation.z=Math.atan2(-.35,-1);m.position.set(40+Math.random()*100,25+Math.random()*45,-170);S.add(m);mets.push({m,t:0})}
+const rain=()=>{for(let i=0;i<25;i++)setTimeout(shoot,i*350)};
+(function nx(){setTimeout(()=>{shoot();nx()},4000+Math.random()*5000)})();
 /* 棋盤 */
 const G=new THREE.Group();G.position.y=1;S.add(G);
 G.add(new THREE.Mesh(new THREE.BoxGeometry(8.6,.2,8.6),new THREE.MeshLambertMaterial({color:0x2a6f6a})));
@@ -112,7 +124,7 @@ const tl=new THREE.TextureLoader(),tc={},girl=new THREE.Mesh(new THREE.PlaneGeom
 girl.position.set(0,2.4,-6.5);girl.visible=false;girl.renderOrder=3;girl.material.color.set(0xc4c8f0);S.add(girl);
 function fit(t){const h=6.5;girl.bw=h*t.image.width/t.image.height;girl.bh=h;girl.by=h/2+.2;girl.visible=true}
 const MA=Rn.capabilities.getMaxAnisotropy();
-function ld(n){return tc[n]||(tc[n]=tl.load(P+'chr_'+n+'.png',x=>{x.anisotropy=MA;if(girl.cur==n)show(n)}))}
+function ld(n){return tc[n]||(tc[n]=tl.load(P+'chr_'+n+'.png',x=>{x.anisotropy=MA;ldone();if(girl.cur==n)show(n)},undefined,()=>ldone()))}
 function show(n){const t=tc[n];if(!t.image)return;girl.material.map=t;girl.material.needsUpdate=true;fit(t)}
 function face(n){girl.cur=n;ld(n);show(n)}
 ['normal','happy','angry','komaru','surprise','think'].forEach(ld);
@@ -129,6 +141,8 @@ C.position.copy(cp);if(walk)C.position.y+=Math.sin(t*9)*.09;C.lookAt(ct);
 cr.forEach((m,i)=>{m.rotation.y=t+i;m.position.y+=.004+Math.sin(t+i)*.002;if(m.position.y>7)m.position.y=.3});
 if(girl.bh){const k=Math.sin(t*1.7);girl.scale.set(girl.bw*(1-k*.003),girl.bh*(1+k*.008),1);girl.position.y=girl.by+k*.03}
 lm.material.opacity=.55+.4*Math.sin(t*4);
+fl2.forEach((m,i)=>m.position.y+=Math.sin(t*2+i)*.003);
+mets.forEach(o=>{o.t+=dt;o.m.position.x-=dt*90;o.m.position.y-=dt*31;o.m.material.opacity=Math.max(0,1-o.t/1.4);if(o.t>1.4){S.remove(o.m);o.dead=1}});mets=mets.filter(o=>!o.dead);
 Rn.render(S,C)})(last);
 onresize=()=>{Rn.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};
 
@@ -136,22 +150,24 @@ onresize=()=>{Rn.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight
 let sayTok=0;
 const sk=(ms,my)=>new Promise(r=>{let t=0;tws.push(dt=>{t+=dt*spd*1000;if(my!=sayTok||t>=ms){r();return 1}})});
 async function say(pos,txt,h=2000){const my=++sayTok,e=$(pos=='t'?'dT':'dB');$('dT').style.display=$('dB').style.display='none';talk=1;e.style.display='block';e.textContent='';
-for(const c of txt){if(my!=sayTok)return false;e.textContent+=c;await sk(45,my)}
+for(const c of txt){if(my!=sayTok)return false;e.textContent+=c;if(c.trim())blip();await sk(45,my)}
 await sk(h,my);if(my!=sayTok)return false;e.style.display='none';talk=0;return true}
 
 /* ===== 遊戲流程 ===== */
 const init=()=>{B.fill(0);B[27]=2;B[28]=1;B[35]=1;B[36]=2};
 const empties=()=>{let e=0;for(let i=0;i<64;i++)if(!B[i])e++;return e};
 const upLog=()=>$('lg').textContent=log.slice(-8).map((s,i,a)=>(log.length-a.length+i+1)+'. '+s).join('\n');
-function hint(){const on=turn==1&&!busy&&(mode=='face'||mode=='top');for(let i=0;i<64;i++)hs[i].visible=on&&eng.fl(B,i>>3,i&7,1).length>0}
+function hint(){let nb=0,nw=0;for(let i=0;i<64;i++){B[i]==1?nb++:B[i]==2&&nw++}
+const hd=$('hud');hd.style.display=(mode=='face'||mode=='top')?'block':'none';hd.textContent=`● 黑 ${nb}　○ 白 ${nw}　｜　${turn==2?'少女思考中…':busy?'落子中…':'你的回合'}`;
+const on=turn==1&&!busy&&(mode=='face'||mode=='top');for(let i=0;i<64;i++)hs[i].visible=on&&eng.fl(B,i>>3,i&7,1).length>0}
 function sync(){lm.visible=false;pcs.forEach(m=>m&&G.remove(m));pcs=[];for(let i=0;i<64;i++)if(B[i])mk(i,B[i]);hint()}
 function setMode(m){mode=m;$('cards').style.display=(m=='face'||m=='top')?'flex':'none';hint()}
 const kill=()=>{if(wk){wk.terminate();wk=0}};
 const grow=()=>{pcs.forEach(m=>m&&m.scale.setScalar(.001));return tw(500,k=>pcs.forEach(m=>m&&m.scale.setScalar(Math.max(k,.001))))};
 async function vanish(){se('kieru.wav');pcs.forEach((m,i)=>m&&ash(m,B[i]==1));await sl(1000);pcs=[]}
-async function reset(){gv++;kill();busy=true;hint();if(pcs.some(Boolean))await vanish();init();hist=[];log=[];upLog();turn=1;setBg('bgm.wav',1);sync();await grow()}
+async function reset(q){gv++;kill();busy=true;hint();if(pcs.some(Boolean))await vanish();init();hist=[];log=[];upLog();turn=1;if(q){bg.pause();bgOff=1}else setBg('bgm.wav',1);sync();await grow()}
 async function newGame(){await reset();busy=false;setMode('face');camTo(...FP,900);face('normal');await say('t','很好。');await say('t','你先手。請下棋。')}
-async function toOver(){await reset();busy=false;setMode('over');camTo(...FP,900);face('normal');await say('t','真是可惜。')}
+async function toOver(){await reset(1);busy=false;setMode('over');camTo(...FP,900);face('normal');await say('t','真是可惜。')}
 function ash(m,dark){const n=26,g=new THREE.BufferGeometry(),b=new Float32Array(n*3),pos=new Float32Array(n*3),vel=[];
 for(let i=0;i<n;i++){const a=Math.random()*6.28,r=Math.random()*.38;b[i*3]=m.position.x+Math.cos(a)*r;b[i*3+1]=m.position.y+(Math.random()-.5)*.1;b[i*3+2]=m.position.z+Math.sin(a)*r;vel.push([(Math.random()-.5)*.8,.5+Math.random()*.9,(Math.random()-.5)*.8])}
 g.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -169,6 +185,7 @@ return sl(d*90+150).then(()=>tw(450,k=>{mm.rotation.x=a+(b-a)*k;mm.position.y=.1
 await Promise.all([drop,...fa]);if(gv!=v0)return;lm.position.set(x-3.5,.26,y-3.5);lm.visible=true;
 const pk=a=>a[Math.random()*a.length|0];
 if([0,7,56,63].includes(m)){face(p==1?'komaru':'normal');say('t',p==1?pk(['……那個角落，你倒是不客氣。','哼，被你搶到角落了。']):pk(['角落，我收下了。','這裡本來就該是我的。'])).then(o=>o&&face('normal'))}
+else if(p==1&&lastQ){const q=lastQ;lastQ=0;face(q=='best'?'surprise':'happy');say('t',q=='best'?pk(['……不錯的一步。','嗯，那一步選得很準。']):pk(['那一步……是認真的嗎？','呵，你給了我一個好機會。'])).then(o=>o&&face('normal'))}
 else if(f.length>5){face(p==1?'surprise':'normal');say('t',p==1?pk(['一口氣翻這麼多顆嗎。','……還不錯。']):pk(['這樣就夠了。','不好意思，翻了不少呢。'])).then(o=>o&&face('normal'))}
 if(empties()<=10)setBg('bgm2.wav');
 const a=eng.gen(B,1).length,b=eng.gen(B,2).length;if(!a&&!b)return fin();
@@ -182,6 +199,8 @@ const to=setTimeout(()=>{kill();fin2(eng.best(B,300))},5000);
 try{wk=new Worker(WU);wk.onmessage=e=>fin2(e.data);wk.onerror=sub;wk.postMessage(B.slice())}catch(_){sub()}}
 function move(x,y){if(turn!=1||busy||x<0||x>7||y<0||y>7)return;
 if(!eng.fl(B,x,y,1).length){if(!talk){face('angry');say('t','請遵守規則。那裡可不能下子。').then(o=>o&&face('normal'))}return}
+idle=0;idleN=0;lastQ=0;
+try{const r=eng.rank(B);if(r.length>=3){const me=r.find(a=>a[0]==x*8+y)[1],sc=r.map(a=>a[1]),mn=Math.min(...sc),mx=Math.max(...sc);if(mx>mn){if(me==mn)lastQ='best';else if(me==mx)lastQ='worst'}}}catch(_){}
 hist.push({b:B.slice(),l:log.length});busy=true;play(x*8+y,1)}
 
 /* ===== 結算 ===== */
@@ -189,18 +208,18 @@ async function fin(){
 busy=true;setMode('end');lm.visible=false;$('sp').style.display='block';const v0=gv;await camTo(...FP,1200);
 await say('t','那麼，來結算吧。');bg.pause();bgOff=1;
 const Ls=[[],[]];for(let i=0;i<64;i++)if(B[i])Ls[B[i]==1?0:1].push(i);
-const sp=Ls.map((a,s)=>a.map((i,n)=>({m:pcs[i],a:pcs[i].position.clone(),r:pcs[i].rotation.x,b:new THREE.Vector3((s?5:-8.2)+(n%6)*.6,.5+((n/6)|0)*.6,-5),rx:s?Math.PI/2:-Math.PI/2})));
+const sp=Ls.map((a,s)=>a.map((i,n)=>({m:pcs[i],a:pcs[i].position.clone(),r:pcs[i].rotation.x,b:new THREE.Vector3((s?2.3:-8.6)+(n%8)*.9,.6+((n/8)|0)*.9,-5),rx:s?Math.PI/2:-Math.PI/2})));
 const all=sp.flat();se('flipSe.wav');
-await tw(1400,k=>all.forEach((o,j)=>{const z=Math.min(Math.max(k*1.5-j/all.length*.5,0),1);o.m.position.lerpVectors(o.a,o.b,z);o.m.position.y+=Math.sin(z*Math.PI)*2;o.m.rotation.x=o.r+(o.rx-o.r)*z}));
+await tw(1400,k=>all.forEach((o,j)=>{const z=Math.min(Math.max(k*1.5-j/all.length*.5,0),1);o.m.position.lerpVectors(o.a,o.b,z);o.m.position.y+=Math.sin(z*Math.PI)*2;o.m.rotation.x=o.r+(o.rx-o.r)*z}));fl2=all.map(o=>o.m);
 const cn=[0,0];$('cL').style.display=$('cR').style.display='block';$('cL').textContent='黑:0';$('cR').textContent='白:0';
 for(let s=0;s<2;s++)for(const o of sp[s]){cn[s]++;$(s?'cR':'cL').textContent=(s?'白:':'黑:')+cn[s];se('kieru.wav',1+Math.min(cn[s],25)*.03);ash(o.m,s==0);await sl(130)}
 await sl(600);pcs=[];$('sp').style.display='none';spd=1;
 const b=cn[0],w=cn[1];
-face(b<w?'happy':b>w?'surprise':'normal');
+face(b<w?'happy':b>w?'surprise':'normal');if(b>w)rain();
 await say('t',`黑棋:${b}子　白棋:${w}子　勝者:${b>w?'玩家':b<w?'AI':'平手'}`);
 await say('t',b<w?'你輸了呢，還要再一局嗎？':b>w?'……這次算你贏。還要再一局嗎？':'平手嗎。還要再一局嗎？');
-$('cL').style.display=$('cR').style.display='none';menu();if(b!=w)playWL(b>w?'win.wav':'lose.wav')}
-function menu(){$('blur').style.display='flex';$('st').style.display='none';$('mn').style.display='flex'}
+fl2=[];$('cL').style.display=$('cR').style.display='none';menu();if(b!=w)playWL(b>w?'win.wav':'lose.wav')}
+function menu(){$('ti').style.display='none';$('blur').style.display='flex';$('st').style.display='none';$('mn').style.display='flex'}
 $('ag').onclick=()=>{stopWL();$('blur').style.display='none';newGame()};
 $('ex').onclick=()=>{stopWL();$('blur').style.display='none';toOver()};
 
@@ -219,7 +238,7 @@ else if(mode=='over'&&!talk&&(k.on||k.g)){if(k.g)await zoomSay('怎麼了？還�
 
 /* ===== 卡牌 ===== */
 const CD=[['↩','悔棋',async()=>{const h=hist.pop(),o=B;se('kieru.wav');pcs.forEach((m,i)=>{if(m&&o[i]!=h.b[i])ash(m,o[i]==1)});await sl(650);B=h.b;log.length=h.l;upLog();turn=1;sync();setBg(empties()<=10?'bgm2.wav':'bgm.wav');busy=false;hint()}],
-['🏳','認輸',async()=>{gv++;kill();setMode('end');camTo(...FP,900);face('normal');bg.pause();bgOff=1;menu();playWL('lose.wav')}],
+['🏳','認輸',async()=>{gv++;kill();setMode('end');face('normal');bg.pause();bgOff=1;await camTo(...FP,900);menu();playWL('lose.wav')}],
 ['🔄','重新開始',newGame],['🚪','結束遊戲',toOver]];
 CD.forEach(([ic,nm,fn])=>{const d=document.createElement('div');d.className='cd';d.innerHTML=`<i>${ic}</i>${nm}`;$('cards').append(d);
 d.onpointerdown=e=>{if(busy||zoom||(mode!='face'&&mode!='top'))return;const sx=e.clientX,sy=e.clientY;d.setPointerCapture(e.pointerId);d.style.transition='none';
@@ -241,5 +260,13 @@ await say('t','你好。玩家。');await say('b','你好...?');await say('t','�
 $('sp').style.display='none';spd=1;setMode('face')}
 $('st').onclick=()=>{if(!touched)muted=false;vol();setBg('bgm.wav');bg.play().catch(()=>{});$('blur').style.display='none';intro()};
 
+let nld=0;const NEED=12,pre=[];
+function ldone(){nld++;$('st').textContent=nld>=NEED?'開始遊戲':`載入中… ${Math.round(nld/NEED*100)}%`;if(nld>=NEED)$('st').disabled=false}
+['bgm.wav','bgm2.wav','flipSe.wav','kieru.wav','win.wav','lose.wav'].forEach(f=>{const a=new Audio();let d=0;const k=()=>{if(!d){d=1;ldone()}};a.preload='auto';a.oncanplay=a.onerror=k;a.src=P+f;a.load();pre.push(a)});
+setTimeout(()=>{if(nld<NEED){nld=NEED-1;ldone()}},10000);
+/* 閒置提醒 */
+const IDL=['……還要想多久。','輪到你了。','我在等你下棋。','別讓我等太久。','需要我提醒你規則嗎。'];
+setInterval(()=>{if(turn==1&&!busy&&!talk&&!zoom&&!document.hidden&&(mode=='face'||mode=='top')){if(++idle>=(idleN?12:5)){idle=0;idleN++;face(idleN%2?'komaru':'angry');say('t',IDL[idleN%IDL.length]).then(o=>o&&face('normal'))}}else idle=0},1000);
+addEventListener('pointerdown',()=>idle=0);
 init();sync();face('normal');upLog();
 </script></body></html>
