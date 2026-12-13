@@ -18,7 +18,7 @@
 #cL{left:30px}#cR{right:30px}
 #sp{position:fixed;right:30px;top:70px;color:#fff;font-size:20px;text-shadow:0 0 5px #234;display:none;animation:bl 2.4s infinite;z-index:3}
 @keyframes bl{0%,100%{opacity:0}50%{opacity:1}}
-#lg{position:fixed;left:16px;top:20px;color:#fff;font:15px monospace;text-shadow:0 0 4px #234;pointer-events:none;white-space:pre;z-index:3;opacity:.85}
+#lg{position:fixed;left:16px;top:76px;color:#fff;font:15px monospace;text-shadow:0 0 4px #234;pointer-events:none;white-space:pre;z-index:3;opacity:.85}
 #sn{position:fixed;right:16px;bottom:16px;z-index:9;width:48px}
 #ic{width:48px;height:48px;border-radius:50%;background:#fffd;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;position:relative;box-shadow:0 2px 8px #0004}
 #ic b{position:absolute;color:#e22;font-size:38px}
@@ -58,19 +58,21 @@ return{fl,gen,best}}
 const eng=E(),WU=URL.createObjectURL(new Blob([`const e=(${E})();onmessage=m=>postMessage(e.best(m.data,2800))`]));
 
 /* ===== 狀態 ===== */
-let B=new Int8Array(64),turn=1,mode='title',busy=false,gv=0,hist=[],log=[],spd=1,talk=0,wk,pcs=[],tws=[],muted=true,touched=0,v=.7,walk=0;
+let zoom=0,bgOff=0,B=new Int8Array(64),turn=1,mode='title',busy=false,gv=0,hist=[],log=[],spd=1,talk=0,wk,pcs=[],tws=[],muted=true,touched=0,v=.7,walk=0;
 
 /* ===== 聲音 ===== */
 const bg=new Audio();bg.loop=true;let bn='';
-const setBg=n=>{if(bn==n)return;bn=n;bg.src=P+n;bg.play().catch(()=>{})};
+const setBg=n=>{bgOff=0;if(bn==n&&!bg.paused)return;if(bn!=n){bn=n;bg.src=P+n}bg.play().catch(()=>{})};
+const bgp=()=>{if(!bgOff)bg.play().catch(()=>{})};
+const sw=n=>new Promise(r=>{if(muted){setTimeout(r,1200);return}const a=new Audio(P+n);a.volume=v;a.onended=a.onerror=()=>r();a.play().catch(()=>r());setTimeout(r,7000)});
 const vol=()=>{bg.volume=muted?0:v;$('x').style.display=muted?'block':'none'};
 const se=(n,r=1)=>{if(muted)return;const a=new Audio(P+n);a.volume=v;a.playbackRate=r;a.play().catch(()=>{})};
-$('ic').onclick=()=>{touched=1;muted=!muted;if(!muted&&!bn)setBg('bgm.wav');vol();bg.play().catch(()=>{})};
-$('sl').oninput=e=>{v=e.target.value/100;touched=1;if(v>0&&muted)muted=false;if(!muted&&!bn)setBg('bgm.wav');vol();bg.play().catch(()=>{})};
+$('ic').onclick=()=>{touched=1;muted=!muted;if(!muted&&!bn)setBg('bgm.wav');vol();bgp()};
+$('sl').oninput=e=>{v=e.target.value/100;touched=1;if(v>0&&muted)muted=false;if(!muted&&!bn)setBg('bgm.wav');vol();bgp()};
 vol();
 
 /* ===== 3D 場景：土耳其鹽湖 ===== */
-const Rn=new THREE.WebGLRenderer({antialias:true});Rn.setSize(innerWidth,innerHeight);document.body.prepend(Rn.domElement);
+const Rn=new THREE.WebGLRenderer({antialias:true});Rn.setPixelRatio(Math.min(devicePixelRatio,2));Rn.setSize(innerWidth,innerHeight);document.body.prepend(Rn.domElement);
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,300);
 const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return new THREE.CanvasTexture(c)};
 S.background=cv(2,256,g=>{const q=g.createLinearGradient(0,0,0,256);q.addColorStop(0,'#2f6fd0');q.addColorStop(.45,'#7fb6ec');q.addColorStop(.8,'#d9e6f6');q.addColorStop(1,'#f4d9e6');g.fillStyle=q;g.fillRect(0,0,2,256)});
@@ -97,11 +99,15 @@ const pg=new THREE.CylinderGeometry(.4,.4,.14,28),pmat=[new THREE.MeshLambertMat
 function mk(i,c){const m=new THREE.Mesh(pg,pmat);m.position.set((i>>3)-3.5,.17,(i&7)-3.5);m.rotation.x=c==1?Math.PI:0;G.add(m);pcs[i]=m;return m}
 const hs=[];for(let i=0;i<64;i++){const m=new THREE.Mesh(new THREE.CircleGeometry(.13,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.45}));m.rotation.x=-Math.PI/2;m.position.set((i>>3)-3.5,.12,(i&7)-3.5);m.visible=false;G.add(m);hs.push(m)}
 /* 少女 */
-const tl=new THREE.TextureLoader(),tc={},girl=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({transparent:true,fog:false}));
-girl.position.set(0,2.4,-6.5);girl.visible=false;S.add(girl);
-const gm2=new THREE.MeshBasicMaterial({transparent:true,opacity:.9,fog:false}),gr=new THREE.Mesh(girl.geometry,gm2);gr.visible=false;gr.renderOrder=-1;S.add(gr);
-function fit(t){const h=4.4;girl.scale.set(h*t.image.width/t.image.height,h,1);girl.position.y=h/2+.2;girl.visible=true;gr.scale.set(girl.scale.x,-h,1);gr.position.set(0,-(h/2+.2),-6.5);gr.visible=true}
-function face(n){const t=tc[n]||(tc[n]=tl.load(P+'chr_'+n+'.png',x=>{if(girl.cur==n)fit(x)}));girl.cur=n;girl.material.map=t;girl.material.needsUpdate=true;gm2.map=t;gm2.needsUpdate=true;if(t.image)fit(t)}
+const tl=new THREE.TextureLoader(),tc={},girl=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({transparent:true,fog:false,depthWrite:false}));
+girl.position.set(0,2.4,-6.5);girl.visible=false;girl.renderOrder=3;S.add(girl);
+const gm2=new THREE.MeshBasicMaterial({transparent:true,opacity:.9,fog:false,depthWrite:false}),gr=new THREE.Mesh(girl.geometry,gm2);gr.visible=false;gr.renderOrder=-1;S.add(gr);
+function fit(t){const h=6.5;girl.scale.set(h*t.image.width/t.image.height,h,1);girl.position.y=h/2+.2;girl.visible=true;gr.scale.set(girl.scale.x,-h,1);gr.position.set(0,-(h/2+.2),-6.5);gr.visible=true}
+const MA=Rn.capabilities.getMaxAnisotropy();
+function ld(n){return tc[n]||(tc[n]=tl.load(P+'chr_'+n+'.png',x=>{x.anisotropy=MA;if(girl.cur==n)show(n)}))}
+function show(n){const t=tc[n];if(!t.image)return;girl.material.map=t;girl.material.needsUpdate=true;gm2.map=t;gm2.needsUpdate=true;fit(t)}
+function face(n){girl.cur=n;ld(n);show(n)}
+['normal','happy','angry','komaru','surprise','think'].forEach(ld);
 
 /* ===== 攝影機、補間 ===== */
 const FP=[[0,2.6,7.5],[0,1.9,-4]],TP=[[0,11.5,3.4],[0,1,.2]];
@@ -165,7 +171,7 @@ hist.push({b:B.slice(),l:log.length});busy=true;play(x*8+y,1)}
 
 /* ===== 結算 ===== */
 async function fin(){
-busy=true;setMode('end');$('sp').style.display='block';const v0=gv;await camTo(...FP,1200);
+busy=true;setMode('end');$('sp').style.display='block';const v0=gv;bg.pause();bgOff=1;{let b0=0,w0=0;B.forEach(x=>{x==1?b0++:x==2&&w0++});if(b0!=w0)se(b0>w0?'win.wav':'lose.wav')}await camTo(...FP,1200);
 await say('t','那麼，來結算吧。');
 const Ls=[[],[]];for(let i=0;i<64;i++)if(B[i])Ls[B[i]==1?0:1].push(i);
 const sp=Ls.map((a,s)=>a.map((i,n)=>({m:pcs[i],a:pcs[i].position.clone(),r:pcs[i].rotation.x,b:new THREE.Vector3((s?5:-8.2)+(n%6)*.6,.5+((n/6)|0)*.6,-5),rx:s?Math.PI/2:-Math.PI/2})));
@@ -174,7 +180,7 @@ await tw(1400,k=>all.forEach((o,j)=>{const z=Math.min(Math.max(k*1.5-j/all.lengt
 const cn=[0,0];$('cL').style.display=$('cR').style.display='block';$('cL').textContent='黑:0';$('cR').textContent='白:0';
 for(let s=0;s<2;s++)for(const o of sp[s]){cn[s]++;$(s?'cR':'cL').textContent=(s?'白:':'黑:')+cn[s];se('kieru.wav',1+Math.min(cn[s],25)*.03);ash(o.m,s==0);await sl(130)}
 await sl(600);pcs=[];$('sp').style.display='none';spd=1;
-const b=cn[0],w=cn[1];se(b>w?'win.wav':b<w?'lose.wav':'');
+const b=cn[0],w=cn[1];
 face(b<w?'happy':b>w?'surprise':'normal');
 await say('t',`黑棋:${b}子　白棋:${w}子　勝者:${b>w?'玩家':b<w?'AI':'平手'}`);
 await say('t',b<w?'你輸了呢，還要再一局嗎？':b>w?'……這次算你贏。還要再一局嗎？':'平手嗎。還要再一局嗎？');
@@ -189,18 +195,19 @@ const rc=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),-1.1)
 function pick(e){rc.setFromCamera({x:e.clientX/innerWidth*2-1,y:-e.clientY/innerHeight*2+1},C);const p=new THREE.Vector3(),h=rc.ray.intersectPlane(pl,p);
 return{on:!!h&&Math.abs(p.x)<4&&Math.abs(p.z)<4,x:Math.floor(p.x+4),y:Math.floor(p.z+4),g:rc.intersectObject(girl).length>0}}
 Rn.domElement.onpointermove=e=>{const k=pick(e);Rn.domElement.style.cursor=((mode=='face'||mode=='over')&&(k.on||k.g))||(mode=='top'&&!k.on)?eye:'default'};
+async function zoomSay(t){zoom=1;camTo([0,4.4,-.8],[0,4.9,-6.5],800);await say('t',t);face('normal');await camTo(...FP,800);zoom=0}
 const CH=['怎麼了？看我幹嘛？','專心下棋。','……不要一直盯著我看。','輪到你了，別發呆。','你的視線，很吵。'];let ci=0;
-Rn.domElement.onclick=async e=>{const k=pick(e);
-if(mode=='face'){if(k.on){setMode('top');camTo(...TP,900)}else if(k.g&&!talk){face(ci%3==2?'komaru':ci%3==1?'angry':'normal');say('t',CH[ci++%CH.length]).then(()=>face('normal'))}}
+Rn.domElement.onclick=async e=>{const k=pick(e);if(zoom)return;
+if(mode=='face'){if(k.on){setMode('top');camTo(...TP,900)}else if(k.g&&!talk){face(ci%3==2?'komaru':ci%3==1?'angry':'normal');zoomSay(CH[ci++%CH.length])}}
 else if(mode=='top'){if(k.on)move(k.x,k.y);else{setMode('face');camTo(...FP,900)}}
-else if(mode=='over'&&!talk&&(k.on||k.g)){await say('t',k.g?'怎麼了？還不關閉網頁嗎？':'怎麼了？還想再一局嗎？');menu()}};
+else if(mode=='over'&&!talk&&(k.on||k.g)){if(k.g)await zoomSay('怎麼了？還不關閉網頁嗎？');else await say('t','怎麼了？還想再一局嗎？');menu()}};
 
 /* ===== 卡牌 ===== */
-const CD=[['↩','悔棋',async()=>{const h=hist.pop();B=h.b;log.length=h.l;upLog();turn=1;sync();setBg(empties()<=10?'bgm2.wav':'bgm.wav');busy=false;hint()}],
-['🏳','認輸',async()=>{gv++;kill();setMode('end');camTo(...FP,900);se('lose.wav');face('normal');await sl(1500);menu()}],
+const CD=[['↩','悔棋',async()=>{const h=hist.pop(),o=B;se('kieru.wav');pcs.forEach((m,i)=>{if(m&&o[i]!=h.b[i])ash(m,o[i]==1)});await sl(650);B=h.b;log.length=h.l;upLog();turn=1;sync();setBg(empties()<=10?'bgm2.wav':'bgm.wav');busy=false;hint()}],
+['🏳','認輸',async()=>{gv++;kill();setMode('end');camTo(...FP,900);face('normal');bg.pause();bgOff=1;await sw('lose.wav');menu()}],
 ['🔄','重新開始',newGame],['🚪','結束遊戲',toOver]];
 CD.forEach(([ic,nm,fn])=>{const d=document.createElement('div');d.className='cd';d.innerHTML=`<i>${ic}</i>${nm}`;$('cards').append(d);
-d.onpointerdown=e=>{if(busy||(mode!='face'&&mode!='top'))return;const sx=e.clientX,sy=e.clientY;d.setPointerCapture(e.pointerId);d.style.transition='none';
+d.onpointerdown=e=>{if(busy||zoom||(mode!='face'&&mode!='top'))return;const sx=e.clientX,sy=e.clientY;d.setPointerCapture(e.pointerId);d.style.transition='none';
 d.onpointermove=ev=>d.style.transform=`translate(${ev.clientX-sx}px,${ev.clientY-sy}px)`;
 d.onpointerup=async ev=>{d.onpointermove=d.onpointerup=null;d.style.transition='';d.style.transform='';
 if(sy-ev.clientY<110||busy)return;
