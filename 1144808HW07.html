@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>1144808HW07 ドキドキ♡~與美少女的土耳其鹽湖黑白棋~</title>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>1144808HW07</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;font-family:"Microsoft JhengHei",sans-serif;background:#cde}canvas{display:block}
@@ -106,8 +106,8 @@ const cr=[];for(let i=0;i<70;i++){const m=new THREE.Mesh(new THREE.OctahedronGeo
 const gl=new THREE.Mesh(new THREE.PlaneGeometry(18,18),new THREE.MeshBasicMaterial({map:cv(256,256,g=>{const q=g.createRadialGradient(128,128,40,128,128,128);q.addColorStop(0,'rgba(120,220,255,.55)');q.addColorStop(1,'rgba(120,220,255,0)');g.fillStyle=q;g.fillRect(0,0,256,256)}),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));gl.rotation.x=-Math.PI/2;gl.position.y=.7;S.add(gl);
 const mt=cv(128,8,g=>{const q=g.createLinearGradient(0,0,128,0);q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(1,'rgba(255,255,255,1)');g.fillStyle=q;g.fillRect(0,0,128,8)});
 let mets=[];
-function shoot(){const m=new THREE.Mesh(new THREE.PlaneGeometry(16,.25),new THREE.MeshBasicMaterial({map:mt,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));m.rotation.z=Math.atan2(-.35,-1);m.position.set(40+Math.random()*100,25+Math.random()*45,-170);S.add(m);mets.push({m,t:0})}
-const rain=()=>{for(let i=0;i<25;i++)setTimeout(shoot,i*350)};
+function shoot(w){const m=new THREE.Mesh(new THREE.PlaneGeometry(16,.25),new THREE.MeshBasicMaterial({map:mt,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));m.rotation.z=Math.atan2(-.35,-1);m.position.set(w?Math.random()*230:40+Math.random()*100,w?12+Math.random()*68:25+Math.random()*45,w?-120-Math.random()*70:-170);S.add(m);mets.push({m,t:0})}
+const rain=()=>{for(let i=0;i<45;i++)setTimeout(()=>shoot(1),i*220)};
 (function nx(){setTimeout(()=>{shoot();nx()},4000+Math.random()*5000)})();
 /* 棋盤 */
 const G=new THREE.Group();G.position.y=1;S.add(G);
@@ -165,7 +165,7 @@ function setMode(m){mode=m;$('cards').style.display=(m=='face'||m=='top')?'flex'
 const kill=()=>{if(wk){wk.terminate();wk=0}};
 const grow=()=>{pcs.forEach(m=>m&&m.scale.setScalar(.001));return tw(500,k=>pcs.forEach(m=>m&&m.scale.setScalar(Math.max(k,.001))))};
 async function vanish(){se('kieru.wav');pcs.forEach((m,i)=>m&&ash(m,B[i]==1));await sl(1000);pcs=[]}
-async function reset(q){gv++;kill();busy=true;hint();if(pcs.some(Boolean))await vanish();init();hist=[];log=[];upLog();turn=1;if(q){bg.pause();bgOff=1}else setBg('bgm.wav',1);sync();await grow()}
+async function reset(q){gv++;kill();busy=true;hint();if(pcs.some(Boolean))await vanish();init();hist=[];log=[];upLog();turn=1;if(q){bg.pause();bgOff=1}else if(bg.paused||bn!='bgm.wav')setBg('bgm.wav',1);sync();await grow()}
 async function newGame(){await reset();busy=false;setMode('face');camTo(...FP,900);face('normal');await say('t','很好。');await say('t','你先手。請下棋。')}
 async function toOver(){await reset(1);busy=false;setMode('over');camTo(...FP,900);face('normal');await say('t','真是可惜。')}
 function ash(m,dark){const n=26,g=new THREE.BufferGeometry(),b=new Float32Array(n*3),pos=new Float32Array(n*3),vel=[];
