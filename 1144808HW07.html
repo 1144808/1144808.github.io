@@ -28,8 +28,9 @@
 <div id="blur" class="fx"><button class="b" id="st">開始遊戲</button><div id="mn"><button class="b" id="ag">再來一局</button><button class="b" id="ex">結束遊戲</button></div></div>
 <div id="dT" class="dl"></div><div id="dB" class="dl"></div><div id="cards"></div>
 <div id="cL" class="ct">黑:0</div><div id="cR" class="ct">白:0</div><div id="sp">點擊空白鍵可加速</div><div id="lg"></div>
-<div id="sn"><input id="sl" type="range" min="0" max="100" value="70"><div id="ic">🔊<b id="x">✕</b></div></div>
+<div id="sn"><input id="sl" type="range" min="0" max="100" value="40"><div id="ic">🔊<b id="x">✕</b></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
 <script>
 const P='1144808HW07/',$=i=>document.getElementById(i);
 /* ===== AI / 規則引擎（主執行緒與 Worker 共用）===== */
@@ -58,13 +59,13 @@ return{fl,gen,best}}
 const eng=E(),WU=URL.createObjectURL(new Blob([`const e=(${E})();onmessage=m=>postMessage(e.best(m.data,2800))`]));
 
 /* ===== 狀態 ===== */
-let zoom=0,bgOff=0,B=new Int8Array(64),turn=1,mode='title',busy=false,gv=0,hist=[],log=[],spd=1,talk=0,wk,pcs=[],tws=[],muted=true,touched=0,v=.7,walk=0;
+let zoom=0,bgOff=0,B=new Int8Array(64),turn=1,mode='title',busy=false,gv=0,hist=[],log=[],spd=1,talk=0,wk,pcs=[],tws=[],muted=true,touched=0,v=.4,walk=0;
 
 /* ===== 聲音 ===== */
 const bg=new Audio();bg.loop=true;let bn='';
-const setBg=n=>{bgOff=0;if(bn==n&&!bg.paused)return;if(bn!=n){bn=n;bg.src=P+n}bg.play().catch(()=>{})};
+const setBg=(n,f)=>{bgOff=0;if(!f&&bn==n&&!bg.paused)return;if(bn!=n||f){bn=n;bg.src=P+n}bg.play().catch(()=>{})};
 const bgp=()=>{if(!bgOff)bg.play().catch(()=>{})};
-const sw=n=>new Promise(r=>{if(muted){setTimeout(r,1200);return}const a=new Audio(P+n);a.volume=v;a.onended=a.onerror=()=>r();a.play().catch(()=>r());setTimeout(r,7000)});
+let wlA=null;const playWL=n=>{if(muted)return;wlA=new Audio(P+n);wlA.volume=v;wlA.play().catch(()=>{})},stopWL=()=>{if(wlA){wlA.pause();wlA=null}};
 const vol=()=>{bg.volume=muted?0:v;$('x').style.display=muted?'block':'none'};
 const se=(n,r=1)=>{if(muted)return;const a=new Audio(P+n);a.volume=v;a.playbackRate=r;a.play().catch(()=>{})};
 $('ic').onclick=()=>{touched=1;muted=!muted;if(!muted&&!bn)setBg('bgm.wav');vol();bgp()};
@@ -72,40 +73,47 @@ $('sl').oninput=e=>{v=e.target.value/100;touched=1;if(v>0&&muted)muted=false;if(
 vol();
 
 /* ===== 3D 場景：土耳其鹽湖 ===== */
-const Rn=new THREE.WebGLRenderer({antialias:true});Rn.setPixelRatio(Math.min(devicePixelRatio,2));Rn.setSize(innerWidth,innerHeight);document.body.prepend(Rn.domElement);
+const Rn=new THREE.WebGLRenderer({antialias:true});Rn.setPixelRatio(Math.min(devicePixelRatio,2));Rn.setSize(innerWidth,innerHeight);document.body.prepend(Rn.domElement);Rn.shadowMap.enabled=true;
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,300);
 const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return new THREE.CanvasTexture(c)};
-S.background=cv(2,256,g=>{const q=g.createLinearGradient(0,0,0,256);q.addColorStop(0,'#2f6fd0');q.addColorStop(.45,'#7fb6ec');q.addColorStop(.8,'#d9e6f6');q.addColorStop(1,'#f4d9e6');g.fillStyle=q;g.fillRect(0,0,2,256)});
-S.fog=new THREE.Fog(0xe8dcee,30,170);
+S.background=new THREE.Color(0xf2b0a8);
+S.fog=new THREE.Fog(0x4a4590,30,170);
+const sky=new THREE.Mesh(new THREE.SphereGeometry(250,32,16),new THREE.MeshBasicMaterial({map:cv(1024,512,g=>{
+const q=g.createLinearGradient(0,0,0,512);q.addColorStop(0,'#050722');q.addColorStop(.3,'#141a5c');q.addColorStop(.44,'#4a3f94');q.addColorStop(.5,'#e08aa8');q.addColorStop(.53,'#f2b0a8');q.addColorStop(1,'#f2b0a8');g.fillStyle=q;g.fillRect(0,0,1024,512);
+g.save();g.translate(520,110);g.rotate(-.3);g.filter='blur(20px)';g.fillStyle='rgba(200,190,255,.2)';g.fillRect(-700,-22,1400,44);g.restore();
+for(let i=0;i<520;i++){const y=Math.pow(Math.random(),1.6)*215,b=Math.random()<.1;g.globalAlpha=.4+Math.random()*.6;g.fillStyle='#fff';g.fillRect(Math.random()*1024,y,b?2:1,b?2:1)}g.globalAlpha=1}),side:THREE.BackSide,fog:false,depthWrite:false}));sky.renderOrder=-10;S.add(sky);
 const lt=cv(256,256,g=>{g.fillStyle='#eef5f6';g.fillRect(0,0,256,256);g.strokeStyle='#b9d3d9';g.lineWidth=2;
 for(let y=0;y<9;y++)for(let x=0;x<9;x++){const cx=x*32+(y%2)*16,cy=y*28;g.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3+.5;g[k?'lineTo':'moveTo'](cx+18*Math.cos(a),cy+18*Math.sin(a))}g.closePath();g.stroke()}});
 lt.wrapS=lt.wrapT=THREE.RepeatWrapping;lt.repeat.set(40,40);
-const wt=cv(2,256,g=>{const q=g.createLinearGradient(0,0,0,256);q.addColorStop(0,'#f3d8e8');q.addColorStop(.5,'#c3c9ee');q.addColorStop(1,'#8fb6e8');g.fillStyle=q;g.fillRect(0,0,2,256)});
-const wl=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({map:wt,transparent:true,opacity:.7}));wl.rotation.x=-Math.PI/2;wl.position.y=-.02;S.add(wl);
-const lake=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({map:lt,transparent:true,opacity:.18}));lake.rotation.x=-Math.PI/2;lake.renderOrder=1;S.add(lake);
-for(let i=0;i<9;i++){const h=5+(i*7%6),m=new THREE.Mesh(new THREE.ConeGeometry(22+i%3*8,h,5),new THREE.MeshBasicMaterial({color:0xa49cc6}));m.position.set(-130+i*32,h/2,-150);S.add(m)}
-const cld=cv(256,64,g=>{g.translate(128,32);g.scale(1,.25);const q=g.createRadialGradient(0,0,0,0,0,128);q.addColorStop(0,'rgba(255,255,255,.9)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(-128,-128,256,256)});
+let wl;
+if(THREE.Reflector)wl=new THREE.Reflector(new THREE.PlaneGeometry(600,600),{clipBias:.003,textureWidth:1024,textureHeight:1024,color:0x8d96c8});
+else wl=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshBasicMaterial({color:0x3a3f86}));
+wl.rotation.x=-Math.PI/2;S.add(wl);
+const lake=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({map:lt,transparent:true,opacity:.08,fog:false,depthWrite:false}));lake.rotation.x=-Math.PI/2;lake.position.y=.02;lake.renderOrder=1;S.add(lake);
+for(let i=0;i<9;i++){const h=5+(i*7%6),m=new THREE.Mesh(new THREE.ConeGeometry(22+i%3*8,h,5),new THREE.MeshBasicMaterial({color:0x24224a}));m.position.set(-130+i*32,h/2,-150);S.add(m)}
+const cld=cv(256,64,g=>{g.translate(128,32);g.scale(1,.25);const q=g.createRadialGradient(0,0,0,0,0,128);q.addColorStop(0,'rgba(170,150,230,.6)');q.addColorStop(1,'rgba(170,150,230,0)');g.fillStyle=q;g.fillRect(-128,-128,256,256)});
 for(let i=0;i<16;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(70,16),new THREE.MeshBasicMaterial({map:cld,transparent:true,fog:false,depthWrite:false}));m.position.set((Math.random()-.5)*260,22+Math.random()*40,-140);S.add(m)}
-S.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(3,10,5);S.add(dl);
-const cr=[];for(let i=0;i<40;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.12),new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(.5+Math.random()*.4,.8,.85),transparent:true,opacity:.9}));m.position.set((Math.random()-.5)*30,Math.random()*5+.5,(Math.random()-.5)*30);cr.push(m);S.add(m)}
+S.add(new THREE.AmbientLight(0x8a90d8,.7));const dl=new THREE.DirectionalLight(0xc4ccff,.8);dl.position.set(5,9,6);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);
+Object.assign(dl.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:40});dl.shadow.bias=-.0008;S.add(dl);
+const cr=[];for(let i=0;i<70;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.1),new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(.5+Math.random()*.4,.8,.8),transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));m.position.set((Math.random()-.5)*30,Math.random()*6+.3,(Math.random()-.5)*30);cr.push(m);S.add(m)}
+const gl=new THREE.Mesh(new THREE.PlaneGeometry(18,18),new THREE.MeshBasicMaterial({map:cv(256,256,g=>{const q=g.createRadialGradient(128,128,40,128,128,128);q.addColorStop(0,'rgba(120,220,255,.55)');q.addColorStop(1,'rgba(120,220,255,0)');g.fillStyle=q;g.fillRect(0,0,256,256)}),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));gl.rotation.x=-Math.PI/2;gl.position.y=.7;S.add(gl);
 /* 棋盤 */
 const G=new THREE.Group();G.position.y=1;S.add(G);
 G.add(new THREE.Mesh(new THREE.BoxGeometry(8.6,.2,8.6),new THREE.MeshLambertMaterial({color:0x2a6f6a})));
-const br=new THREE.Mesh(new THREE.BoxGeometry(8.6,.2,8.6),new THREE.MeshBasicMaterial({color:0x2a6f6a,transparent:true,opacity:.9}));br.position.y=-1;br.renderOrder=-1;S.add(br);
 const gt=cv(512,512,g=>{for(let i=0;i<8;i++)for(let j=0;j<8;j++){g.fillStyle=(i+j)%2?'#3a8f6b':'#3f9a74';g.fillRect(i*64,j*64,64,64)}
 g.strokeStyle='#14503a';g.lineWidth=3;g.strokeRect(0,0,512,512);for(let i=1;i<8;i++){g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,512);g.moveTo(0,i*64);g.lineTo(512,i*64);g.stroke()}});
-const gp=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshLambertMaterial({map:gt}));gp.rotation.x=-Math.PI/2;gp.position.y=.101;G.add(gp);
+const gp=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshLambertMaterial({map:gt}));gp.rotation.x=-Math.PI/2;gp.position.y=.101;gp.receiveShadow=true;G.add(gp);
 const pg=new THREE.CylinderGeometry(.4,.4,.14,28),pmat=[new THREE.MeshLambertMaterial({color:0x777777}),new THREE.MeshLambertMaterial({color:0xf4f4f4}),new THREE.MeshLambertMaterial({color:0x111111})];
-function mk(i,c){const m=new THREE.Mesh(pg,pmat);m.position.set((i>>3)-3.5,.17,(i&7)-3.5);m.rotation.x=c==1?Math.PI:0;G.add(m);pcs[i]=m;return m}
+function mk(i,c){const m=new THREE.Mesh(pg,pmat);m.castShadow=true;m.position.set((i>>3)-3.5,.17,(i&7)-3.5);m.rotation.x=c==1?Math.PI:0;G.add(m);pcs[i]=m;return m}
 const hs=[];for(let i=0;i<64;i++){const m=new THREE.Mesh(new THREE.CircleGeometry(.13,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.45}));m.rotation.x=-Math.PI/2;m.position.set((i>>3)-3.5,.12,(i&7)-3.5);m.visible=false;G.add(m);hs.push(m)}
+const lm=new THREE.Mesh(new THREE.RingGeometry(.43,.5,40),new THREE.MeshBasicMaterial({color:0xffd36b,transparent:true,side:2,depthWrite:false}));lm.rotation.x=-Math.PI/2;lm.visible=false;G.add(lm);
 /* 少女 */
 const tl=new THREE.TextureLoader(),tc={},girl=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({transparent:true,fog:false,depthWrite:false}));
-girl.position.set(0,2.4,-6.5);girl.visible=false;girl.renderOrder=3;S.add(girl);
-const gm2=new THREE.MeshBasicMaterial({transparent:true,opacity:.9,fog:false,depthWrite:false}),gr=new THREE.Mesh(girl.geometry,gm2);gr.visible=false;gr.renderOrder=-1;S.add(gr);
-function fit(t){const h=6.5;girl.scale.set(h*t.image.width/t.image.height,h,1);girl.position.y=h/2+.2;girl.visible=true;gr.scale.set(girl.scale.x,-h,1);gr.position.set(0,-(h/2+.2),-6.5);gr.visible=true}
+girl.position.set(0,2.4,-6.5);girl.visible=false;girl.renderOrder=3;girl.material.color.set(0xc4c8f0);S.add(girl);
+function fit(t){const h=6.5;girl.bw=h*t.image.width/t.image.height;girl.bh=h;girl.by=h/2+.2;girl.visible=true}
 const MA=Rn.capabilities.getMaxAnisotropy();
 function ld(n){return tc[n]||(tc[n]=tl.load(P+'chr_'+n+'.png',x=>{x.anisotropy=MA;if(girl.cur==n)show(n)}))}
-function show(n){const t=tc[n];if(!t.image)return;girl.material.map=t;girl.material.needsUpdate=true;gm2.map=t;gm2.needsUpdate=true;fit(t)}
+function show(n){const t=tc[n];if(!t.image)return;girl.material.map=t;girl.material.needsUpdate=true;fit(t)}
 function face(n){girl.cur=n;ld(n);show(n)}
 ['normal','happy','angry','komaru','surprise','think'].forEach(ld);
 
@@ -118,25 +126,30 @@ function camTo(p,t,d){const a=cp.clone(),b=ct.clone(),p2=new THREE.Vector3(...p)
 let last=performance.now();
 (function L(n){requestAnimationFrame(L);const dt=Math.min((n-last)/1000,.1);last=n;tws=tws.filter(f=>!f(dt));const t=n/1000;
 C.position.copy(cp);if(walk)C.position.y+=Math.sin(t*9)*.09;C.lookAt(ct);
-cr.forEach((m,i)=>{m.rotation.y=t+i;m.position.y+=Math.sin(t+i)*.002});Rn.render(S,C)})(last);
+cr.forEach((m,i)=>{m.rotation.y=t+i;m.position.y+=.004+Math.sin(t+i)*.002;if(m.position.y>7)m.position.y=.3});
+if(girl.bh){const k=Math.sin(t*1.7);girl.scale.set(girl.bw*(1-k*.003),girl.bh*(1+k*.008),1);girl.position.y=girl.by+k*.03}
+lm.material.opacity=.55+.4*Math.sin(t*4);
+Rn.render(S,C)})(last);
 onresize=()=>{Rn.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};
 
 /* ===== 對話框（RPG 打字機）===== */
-let q=Promise.resolve();
-function say(pos,txt,h=2000){talk++;return q=q.then(async()=>{const e=$(pos=='t'?'dT':'dB');e.style.display='block';e.textContent='';
-for(const c of txt){e.textContent+=c;await sl(45)}await sl(h);e.style.display='none';talk--})}
+let sayTok=0;
+const sk=(ms,my)=>new Promise(r=>{let t=0;tws.push(dt=>{t+=dt*spd*1000;if(my!=sayTok||t>=ms){r();return 1}})});
+async function say(pos,txt,h=2000){const my=++sayTok,e=$(pos=='t'?'dT':'dB');$('dT').style.display=$('dB').style.display='none';talk=1;e.style.display='block';e.textContent='';
+for(const c of txt){if(my!=sayTok)return false;e.textContent+=c;await sk(45,my)}
+await sk(h,my);if(my!=sayTok)return false;e.style.display='none';talk=0;return true}
 
 /* ===== 遊戲流程 ===== */
 const init=()=>{B.fill(0);B[27]=2;B[28]=1;B[35]=1;B[36]=2};
 const empties=()=>{let e=0;for(let i=0;i<64;i++)if(!B[i])e++;return e};
 const upLog=()=>$('lg').textContent=log.slice(-8).map((s,i,a)=>(log.length-a.length+i+1)+'. '+s).join('\n');
 function hint(){const on=turn==1&&!busy&&(mode=='face'||mode=='top');for(let i=0;i<64;i++)hs[i].visible=on&&eng.fl(B,i>>3,i&7,1).length>0}
-function sync(){pcs.forEach(m=>m&&G.remove(m));pcs=[];for(let i=0;i<64;i++)if(B[i])mk(i,B[i]);hint()}
+function sync(){lm.visible=false;pcs.forEach(m=>m&&G.remove(m));pcs=[];for(let i=0;i<64;i++)if(B[i])mk(i,B[i]);hint()}
 function setMode(m){mode=m;$('cards').style.display=(m=='face'||m=='top')?'flex':'none';hint()}
 const kill=()=>{if(wk){wk.terminate();wk=0}};
 const grow=()=>{pcs.forEach(m=>m&&m.scale.setScalar(.001));return tw(500,k=>pcs.forEach(m=>m&&m.scale.setScalar(Math.max(k,.001))))};
 async function vanish(){se('kieru.wav');pcs.forEach((m,i)=>m&&ash(m,B[i]==1));await sl(1000);pcs=[]}
-async function reset(){gv++;kill();busy=true;hint();if(pcs.some(Boolean))await vanish();init();hist=[];log=[];upLog();turn=1;setBg('bgm.wav');sync();await grow()}
+async function reset(){gv++;kill();busy=true;hint();if(pcs.some(Boolean))await vanish();init();hist=[];log=[];upLog();turn=1;setBg('bgm.wav',1);sync();await grow()}
 async function newGame(){await reset();busy=false;setMode('face');camTo(...FP,900);face('normal');await say('t','很好。');await say('t','你先手。請下棋。')}
 async function toOver(){await reset();busy=false;setMode('over');camTo(...FP,900);face('normal');await say('t','真是可惜。')}
 function ash(m,dark){const n=26,g=new THREE.BufferGeometry(),b=new Float32Array(n*3),pos=new Float32Array(n*3),vel=[];
@@ -153,8 +166,10 @@ log.push((p==1?'黑 ':'白 ')+'ABCDEFGH'[x]+(y+1)+' +'+f.length);upLog();se('fli
 const n=mk(m,p);n.position.y=2;const drop=tw(280,k=>n.position.y=2-1.83*k);
 const fa=f.map(i=>{const mm=pcs[i],a=mm.rotation.x,b=p==1?Math.PI:0,d=Math.hypot((i>>3)-x,(i&7)-y);
 return sl(d*90+150).then(()=>tw(450,k=>{mm.rotation.x=a+(b-a)*k;mm.position.y=.17+Math.sin(k*Math.PI)*.9}))});
-await Promise.all([drop,...fa]);if(gv!=v0)return;
-if(f.length>5){face(p==1?'surprise':'normal');say('t',p==1?'一口氣翻這麼多顆嗎。':'這樣就夠了。').then(()=>face('normal'))}
+await Promise.all([drop,...fa]);if(gv!=v0)return;lm.position.set(x-3.5,.26,y-3.5);lm.visible=true;
+const pk=a=>a[Math.random()*a.length|0];
+if([0,7,56,63].includes(m)){face(p==1?'komaru':'normal');say('t',p==1?pk(['……那個角落，你倒是不客氣。','哼，被你搶到角落了。']):pk(['角落，我收下了。','這裡本來就該是我的。'])).then(o=>o&&face('normal'))}
+else if(f.length>5){face(p==1?'surprise':'normal');say('t',p==1?pk(['一口氣翻這麼多顆嗎。','……還不錯。']):pk(['這樣就夠了。','不好意思，翻了不少呢。'])).then(o=>o&&face('normal'))}
 if(empties()<=10)setBg('bgm2.wav');
 const a=eng.gen(B,1).length,b=eng.gen(B,2).length;if(!a&&!b)return fin();
 let t=3-p;if(t==1&&!a){say('t','你沒有可以下的位置。跳過。');log.push('黑 跳過');t=2}else if(t==2&&!b){say('t','我沒有位置可下。換你。');log.push('白 跳過');t=1}
@@ -166,13 +181,13 @@ const sub=()=>{kill();setTimeout(()=>fin2(eng.best(B,1500)),50)};
 const to=setTimeout(()=>{kill();fin2(eng.best(B,300))},5000);
 try{wk=new Worker(WU);wk.onmessage=e=>fin2(e.data);wk.onerror=sub;wk.postMessage(B.slice())}catch(_){sub()}}
 function move(x,y){if(turn!=1||busy||x<0||x>7||y<0||y>7)return;
-if(!eng.fl(B,x,y,1).length){if(!talk){face('angry');say('t','請遵守規則。那裡可不能下子。').then(()=>face('normal'))}return}
+if(!eng.fl(B,x,y,1).length){if(!talk){face('angry');say('t','請遵守規則。那裡可不能下子。').then(o=>o&&face('normal'))}return}
 hist.push({b:B.slice(),l:log.length});busy=true;play(x*8+y,1)}
 
 /* ===== 結算 ===== */
 async function fin(){
-busy=true;setMode('end');$('sp').style.display='block';const v0=gv;bg.pause();bgOff=1;{let b0=0,w0=0;B.forEach(x=>{x==1?b0++:x==2&&w0++});if(b0!=w0)se(b0>w0?'win.wav':'lose.wav')}await camTo(...FP,1200);
-await say('t','那麼，來結算吧。');
+busy=true;setMode('end');lm.visible=false;$('sp').style.display='block';const v0=gv;await camTo(...FP,1200);
+await say('t','那麼，來結算吧。');bg.pause();bgOff=1;
 const Ls=[[],[]];for(let i=0;i<64;i++)if(B[i])Ls[B[i]==1?0:1].push(i);
 const sp=Ls.map((a,s)=>a.map((i,n)=>({m:pcs[i],a:pcs[i].position.clone(),r:pcs[i].rotation.x,b:new THREE.Vector3((s?5:-8.2)+(n%6)*.6,.5+((n/6)|0)*.6,-5),rx:s?Math.PI/2:-Math.PI/2})));
 const all=sp.flat();se('flipSe.wav');
@@ -184,10 +199,10 @@ const b=cn[0],w=cn[1];
 face(b<w?'happy':b>w?'surprise':'normal');
 await say('t',`黑棋:${b}子　白棋:${w}子　勝者:${b>w?'玩家':b<w?'AI':'平手'}`);
 await say('t',b<w?'你輸了呢，還要再一局嗎？':b>w?'……這次算你贏。還要再一局嗎？':'平手嗎。還要再一局嗎？');
-$('cL').style.display=$('cR').style.display='none';menu()}
+$('cL').style.display=$('cR').style.display='none';menu();if(b!=w)playWL(b>w?'win.wav':'lose.wav')}
 function menu(){$('blur').style.display='flex';$('st').style.display='none';$('mn').style.display='flex'}
-$('ag').onclick=()=>{$('blur').style.display='none';newGame()};
-$('ex').onclick=()=>{$('blur').style.display='none';toOver()};
+$('ag').onclick=()=>{stopWL();$('blur').style.display='none';newGame()};
+$('ex').onclick=()=>{stopWL();$('blur').style.display='none';toOver()};
 
 /* ===== 滑鼠 ===== */
 const eye='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="28"><ellipse cx="20" cy="14" rx="18" ry="11" fill="#fff" stroke="#d11" stroke-width="3"/><circle cx="20" cy="14" r="7" fill="#d11"/><circle cx="22" cy="12" r="2" fill="#fff"/></svg>')+'") 20 14, pointer';
@@ -195,8 +210,8 @@ const rc=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),-1.1)
 function pick(e){rc.setFromCamera({x:e.clientX/innerWidth*2-1,y:-e.clientY/innerHeight*2+1},C);const p=new THREE.Vector3(),h=rc.ray.intersectPlane(pl,p);
 return{on:!!h&&Math.abs(p.x)<4&&Math.abs(p.z)<4,x:Math.floor(p.x+4),y:Math.floor(p.z+4),g:rc.intersectObject(girl).length>0}}
 Rn.domElement.onpointermove=e=>{const k=pick(e);Rn.domElement.style.cursor=((mode=='face'||mode=='over')&&(k.on||k.g))||(mode=='top'&&!k.on)?eye:'default'};
-async function zoomSay(t){zoom=1;camTo([0,4.4,-.8],[0,4.9,-6.5],800);await say('t',t);face('normal');await camTo(...FP,800);zoom=0}
-const CH=['怎麼了？看我幹嘛？','專心下棋。','……不要一直盯著我看。','輪到你了，別發呆。','你的視線，很吵。'];let ci=0;
+async function zoomSay(t){zoom=1;camTo([0,4.4,-.8],[0,4.9,-6.5],800);const ok=await say('t',t);if(ok)face('normal');await camTo(...FP,800);zoom=0}
+const CH=['怎麼了？看我幹嘛？','專心下棋。','……不要一直盯著我看。','輪到你了，別發呆。','你的視線，很吵。','我在聽。但沒什麼好說的。','這片湖很安靜，不是嗎。','想拖延時間嗎。','……手別一直放在棋盤上。','你在看我的頭髮？不許看。','如果沒話說，就繼續下棋。','我不討厭安靜。','你贏不了我的。'];let ci=0;
 Rn.domElement.onclick=async e=>{const k=pick(e);if(zoom)return;
 if(mode=='face'){if(k.on){setMode('top');camTo(...TP,900)}else if(k.g&&!talk){face(ci%3==2?'komaru':ci%3==1?'angry':'normal');zoomSay(CH[ci++%CH.length])}}
 else if(mode=='top'){if(k.on)move(k.x,k.y);else{setMode('face');camTo(...FP,900)}}
@@ -204,7 +219,7 @@ else if(mode=='over'&&!talk&&(k.on||k.g)){if(k.g)await zoomSay('怎麼了？還�
 
 /* ===== 卡牌 ===== */
 const CD=[['↩','悔棋',async()=>{const h=hist.pop(),o=B;se('kieru.wav');pcs.forEach((m,i)=>{if(m&&o[i]!=h.b[i])ash(m,o[i]==1)});await sl(650);B=h.b;log.length=h.l;upLog();turn=1;sync();setBg(empties()<=10?'bgm2.wav':'bgm.wav');busy=false;hint()}],
-['🏳','認輸',async()=>{gv++;kill();setMode('end');camTo(...FP,900);face('normal');bg.pause();bgOff=1;await sw('lose.wav');menu()}],
+['🏳','認輸',async()=>{gv++;kill();setMode('end');camTo(...FP,900);face('normal');bg.pause();bgOff=1;menu();playWL('lose.wav')}],
 ['🔄','重新開始',newGame],['🚪','結束遊戲',toOver]];
 CD.forEach(([ic,nm,fn])=>{const d=document.createElement('div');d.className='cd';d.innerHTML=`<i>${ic}</i>${nm}`;$('cards').append(d);
 d.onpointerdown=e=>{if(busy||zoom||(mode!='face'&&mode!='top'))return;const sx=e.clientX,sy=e.clientY;d.setPointerCapture(e.pointerId);d.style.transition='none';
