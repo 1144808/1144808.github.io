@@ -64,14 +64,15 @@ S.add(new THREE.HemisphereLight(0xfff0dd,0x403080,1));const sun=new THREE.Direct
 const mat=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});
 function ball(p,r,c,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);p.add(m);return m}
 function cone(p,r,h,c,x,y,z){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,16),mat(c));m.position.set(x,y,z);p.add(m);return m}
+const rndDir=()=>new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
 const sp=[];for(let i=0;i<3000;i++)sp.push((Math.random()-.5)*200,(Math.random()-.5)*200,(Math.random()-.5)*200);
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));S.add(new THREE.Points(sg,new THREE.PointsMaterial({size:.3,color:0xfff2cc})));
 const slab=new THREE.Mesh(new THREE.BoxGeometry(9.4,.3,9.4),mat(0xc99b63));slab.position.y=-.2;S.add(slab);
 for(let k=-4;k<=4;k++)for(const r of[0,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(r?.04:8,.02,r?8:.04),mat(0x3a2410));l.position.set(r?k:0,-.04,r?0:k);S.add(l)}
 [[2,2],[6,2],[4,4],[2,6],[6,6]].forEach(([x,y])=>ball(S,.09,0x3a2410,x-4,-.03,y-4,1,.3,1));
 const earth=new THREE.Group();earth.position.set(-12,0,-9);S.add(earth);ball(earth,2.5,0x3d8bff,0,0,0);
-for(let i=0;i<9;i++){const v=new THREE.Vector3().randomDirection().multiplyScalar(2.2);ball(earth,.8,0x58c77a,v.x,v.y,v.z)}
-const ears=[];for(let i=0;i<40;i++){const g=new THREE.Group(),v=new THREE.Vector3().randomDirection();cone(g,.2,.55,0xffa9c0,-.22,0,0);cone(g,.2,.55,0xffa9c0,.22,0,0);g.position.copy(v).multiplyScalar(2.7);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);earth.add(g);ears.push(g)}
+for(let i=0;i<9;i++){const v=rndDir().multiplyScalar(2.2);ball(earth,.8,0x58c77a,v.x,v.y,v.z)}
+const ears=[];for(let i=0;i<40;i++){const g=new THREE.Group(),v=rndDir();cone(g,.2,.55,0xffa9c0,-.22,0,0);cone(g,.2,.55,0xffa9c0,.22,0,0);g.position.copy(v).multiplyScalar(2.7);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);earth.add(g);ears.push(g)}
 /* ===== 貓皇 ===== */
 const CATS={橘貓:[0xf29a3a,0xfff0d0,'本喵餓了，快點輸。'],黑貓:[0x25222b,0x3b3745,'你的下一步，本喵早看穿了。'],白貓:[0xf6f3ee,0xffffff,'能與本喵對弈是你的榮幸。'],三花貓:[0xf6f3ee,0xfff6ea,'哼，才不是想陪你玩呢。'],賓士貓:[0x22222a,0xffffff,'請賜教，未來的鏟屎官。']};
 let cat,tail,eyes=[],kind='橘貓',mood={t:0,type:''};
