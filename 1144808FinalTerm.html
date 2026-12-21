@@ -45,7 +45,7 @@ function think({b,seen,hard,passed}){
   cand.push({i,b:r.b,h,w:0,n:0})}
  const a=area(b);if(!cand.length||(passed&&a[2]+KOMI>a[1]&&!regions(b).some(r=>!r.owner)))return -1;
  if(!hard){cand.forEach(m=>m.v=m.h+Math.random()*.3);return cand.sort((p,q)=>q.v-p.v)[0].i}
- const end=Date.now()+4000;let total=0;
+ const end=Date.now()+2500;let total=0;
  while(Date.now()<end){let best,bv=-1e9;for(const m of cand){const v=m.n?m.w/m.n+.5*Math.sqrt(Math.log(total+1)/m.n)+m.h/(1+m.n/50):10+m.h;if(v>bv){bv=v;best=m}}
   const s=area(playout(best.b,1));best.n++;total++;if(s[2]+KOMI>s[1])best.w++}
  return cand.sort((p,q)=>q.n-p.n)[0].i}
@@ -55,7 +55,7 @@ const workerURL=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
 let ac,muted=false,beat=0,timer,tense=false,master;
 function tone(f,d,type='sine',v=.15,to,delay=0){if(!ac)return;const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d)}
 const meow=()=>{tone(500,.25,'sawtooth',.08,900);tone(900,.45,'sawtooth',.08,420,.22)};
-function music(){clearTimeout(timer);const s=[262,330,392,494,440,392,330,294],f=s[beat%8];tone(f,.4,'triangle',.05);if(beat%4==0)tone(f/4,1.4,'sine',.09);beat++;timer=setTimeout(music,tense?230:420)}
+function music(){clearTimeout(timer);const s=[262,330,392,494,440,392,330,294],f=s[beat%8];tone(f,.4,'triangle',.05);if(beat%4==0)tone(f/4,1.4,'sine',.09);if(beat%8==0)[1,1.26,1.5].forEach(m=>tone(f*m/2,2.8,'sine',.025));if(beat%4==2)tone(f*4,.9,'sine',.025);beat++;timer=setTimeout(music,tense?230:420)}
 function startAudio(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination)}ac.resume();master.gain.value=muted?0:1;music()}
 /* ===== 3D 場景 ===== */
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
@@ -65,65 +65,93 @@ const mat=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});
 function ball(p,r,c,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);p.add(m);return m}
 function cone(p,r,h,c,x,y,z){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,16),mat(c));m.position.set(x,y,z);p.add(m);return m}
 const rndDir=()=>new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
-const sp=[];for(let i=0;i<3000;i++)sp.push((Math.random()-.5)*200,(Math.random()-.5)*200,(Math.random()-.5)*200);
-const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));S.add(new THREE.Points(sg,new THREE.PointsMaterial({size:.3,color:0xfff2cc})));
+function paint(w,h,f){const e=document.createElement('canvas');e.width=w;e.height=h;f(e.getContext('2d'));return new THREE.CanvasTexture(e)}
+const glow=(c)=>paint(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.3,c);r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
+const sky=paint(1024,512,g=>{g.fillStyle='#120b35';g.fillRect(0,0,1024,512);['255,110,190','140,90,255','60,210,220','255,160,200'].forEach((c,k)=>{for(let i=0;i<22;i++){const x=(k*260+Math.random()*300)%900+60,y=100+Math.random()*310,s=50+Math.random()*110,r=g.createRadialGradient(x,y,0,x,y,s);r.addColorStop(0,`rgba(${c},.17)`);r.addColorStop(1,`rgba(${c},0)`);g.fillStyle=r;g.fillRect(x-s,y-s,2*s,2*s)}})});
+S.add(new THREE.Mesh(new THREE.SphereGeometry(200,32,16),new THREE.MeshBasicMaterial({map:sky,side:THREE.BackSide})));
+function dots(n,f,size,c){const a=[];for(let i=0;i<n;i++)a.push(...f(i));const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));const m=new THREE.Points(g,new THREE.PointsMaterial({size,map:glow(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));S.add(m);return m}
+const far=()=>rndDir().multiplyScalar(90).toArray();
+const stars=[dots(700,far,1.6,'#ffd9f4'),dots(700,far,1.1,'#bfe8ff')];
+const dust=dots(220,()=>{const a=Math.random()*7,r=6.3+Math.random()*1.5;return[Math.cos(a)*r,-.8+Math.random(),Math.sin(a)*r]},.3,'#ffc4ec');
+dots(5,i=>[[13,7,-14],[11.6,9,-14],[13,9.7,-14],[14.4,9,-14],[13.2,7.6,-14]][i],2.2,'#fff0a0');
+const rock=new THREE.Mesh(new THREE.ConeGeometry(6.2,3.5,7),mat(0x8b78e6,{emissive:0x2a1a66}));rock.rotation.x=Math.PI;rock.position.y=-2.1;S.add(rock);
+const planet=new THREE.Group();planet.position.set(19,9,-27);planet.rotation.set(.5,0,.3);S.add(planet);ball(planet,3,0xff9ed2,0,0,0);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(4.6,.35,2,60),mat(0xffe6a8,{emissive:0x665522}));ring.rotation.x=1.57;planet.add(ring);
+const meteor=new THREE.Sprite(new THREE.SpriteMaterial({map:glow('#9fe8ff'),blending:THREE.AdditiveBlending}));meteor.scale.set(3,.35,1);S.add(meteor);
 const slab=new THREE.Mesh(new THREE.BoxGeometry(9.4,.3,9.4),mat(0xc99b63));slab.position.y=-.2;S.add(slab);
 for(let k=-4;k<=4;k++)for(const r of[0,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(r?.04:8,.02,r?8:.04),mat(0x3a2410));l.position.set(r?k:0,-.04,r?0:k);S.add(l)}
 [[2,2],[6,2],[4,4],[2,6],[6,6]].forEach(([x,y])=>ball(S,.09,0x3a2410,x-4,-.03,y-4,1,.3,1));
 const earth=new THREE.Group();earth.position.set(-12,0,-9);S.add(earth);ball(earth,2.5,0x3d8bff,0,0,0);
 for(let i=0;i<9;i++){const v=rndDir().multiplyScalar(2.2);ball(earth,.8,0x58c77a,v.x,v.y,v.z)}
-const ears=[];for(let i=0;i<40;i++){const g=new THREE.Group(),v=rndDir();cone(g,.2,.55,0xffa9c0,-.22,0,0);cone(g,.2,.55,0xffa9c0,.22,0,0);g.position.copy(v).multiplyScalar(2.7);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);earth.add(g);ears.push(g)}
+const air=new THREE.Sprite(new THREE.SpriteMaterial({map:glow('rgba(110,200,255,.5)'),transparent:true,depthWrite:false}));air.scale.set(8,8,1);earth.add(air);
+const stamp=new THREE.Sprite(new THREE.SpriteMaterial({map:paint(64,64,g=>{g.fillStyle='#ff5f9e';[[32,42,14],[13,27,7],[25,14,7],[41,14,7],[52,27,7]].forEach(([x,y,r])=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()})}),depthTest:false}));stamp.position.copy(earth.position);stamp.visible=false;S.add(stamp);
+const ears=[];for(let i=0;i<14;i++){const g=new THREE.Group(),v=rndDir();for(const s of[-1,1]){cone(g,.36,.7,0xffd29a,s*.38,.15,0);cone(g,.2,.45,0xff8fb4,s*.38,.12,.15);ball(g,.34,0xffd29a,s*.38,-.15,0,1,.6,1)}g.position.copy(v).multiplyScalar(2.7);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);earth.add(g);ears.push(g)}
 /* ===== 貓皇 ===== */
 const CATS={橘貓:[0xf29a3a,0xfff0d0,'本喵餓了，快點輸。'],黑貓:[0x25222b,0x3b3745,'你的下一步，本喵早看穿了。'],白貓:[0xf6f3ee,0xffffff,'能與本喵對弈是你的榮幸。'],三花貓:[0xf6f3ee,0xfff6ea,'哼，才不是想陪你玩呢。'],賓士貓:[0x22222a,0xffffff,'請賜教，未來的鏟屎官。']};
 let cat,tail,eyes=[],kind='橘貓',mood={t:0,type:''};
+let paws=[],held;
+function setPaw(p,v){p.g.position.copy(v);const a=new THREE.Vector3(p.s*2.2,-.6,0),d=v.clone().sub(a);p.arm.position.copy(a).addScaledVector(d,.5);p.arm.scale.y=d.length();p.arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
 function makeCat(){if(cat)S.remove(cat);cat=new THREE.Group();eyes=[];const[c,w]=CATS[kind];
  ball(cat,3.4,c,0,-2,-1,1,1.1,.8);ball(cat,1.8,w,0,-1.3,1,1,1.3,.6);const h=new THREE.Group();h.position.set(0,3,0);cat.add(h);ball(h,2.7,c,0,0,0,1.15,.95,.9);
  for(const s of[-1,1]){const e=cone(h,1,2,c,s*1.9,2.5,0);e.rotation.z=-s*.35;cone(h,.55,1.2,0xff9bb0,s*1.85,2.35,.55).rotation.z=-s*.35;
   const eye=new THREE.Group();eye.position.set(s*1.05,.4,2.25);h.add(eye);ball(eye,.55,0xffe14d,0,0,0,1,1,.5);ball(eye,.4,0x111111,0,0,.2,.35,1.1,.4);eyes.push(eye);
-  ball(h,.75,w,s*.45,-.7,2.3,1,.75,.6);ball(cat,1,w,s*4.9,-.2,3,1,.7,1.3);
+  ball(h,.75,w,s*.45,-.7,2.3,1,.75,.6);ball(h,.4,0xff8fae,s*1.9,-.45,2.1,1,.6,.4);
   for(const k of[-.2,.2]){const q=new THREE.Mesh(new THREE.BoxGeometry(2,.04,.04),mat(0xffffff));q.position.set(s*2.2,-.7+k,2.6);q.rotation.z=s*k;h.add(q)}}
  ball(h,.22,0xff6f91,0,-.35,2.85);
  if(kind==='三花貓'){ball(h,1.3,0xf29a3a,-1.5,1,1.2,1,1,.9);ball(h,1.2,0x2d2a2e,1.6,1.2,1);ball(cat,1.7,0xf29a3a,2.2,-1,0);ball(cat,1.4,0x2d2a2e,-2.3,-2,.6)}
+ ball(h,.3,0xb5446a,0,-1.25,2.45,1.3,.6,.5);
+ const gold=0xffd23f;const rim=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.45,20),mat(gold,{emissive:0x664400}));rim.position.y=2.75;h.add(rim);for(let k=0;k<5;k++){const a=k*1.256;cone(h,.28,.75,gold,Math.sin(a)*.85,3.3,Math.cos(a)*.85);ball(h,.13,0xff4f8b,Math.sin(a)*.85,3.75,Math.cos(a)*.85)}
+ const cape=cone(cat,4.6,6.4,0x9b2c6f,0,-1.6,-2.4);cape.scale.z=.4;
+ paws=[-1,1].map(s=>{const g=new THREE.Group();ball(g,1,w,0,0,0,1,.65,1.15);for(const k of[-.5,0,.5])ball(g,.34,w,k,-.05,1.05);cat.add(g);const arm=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,1,16),mat(c));cat.add(arm);const p={g,arm,s,rest:new THREE.Vector3(s*4.6,-.2,3)};setPaw(p,p.rest);return p});
+ held=ball(paws[1].g,.43,0xfff1dc,0,-.6,.3,1,.55,1);held.visible=false;
  tail=new THREE.Group();tail.position.set(3,-3,-1);for(let i=1;i<9;i++)ball(tail,.6,c,i*.35,i*.6,0);cat.add(tail);cat.position.set(0,1.5,-9);S.add(cat)}
 /* ===== 棋子 ===== */
+let token=0,tweens=[],drop=null,shake=0,marks={},born=0;
+const tween=(d,f,done)=>tweens.push({d,f,done,t:0,k:token});
+const at=i=>new THREE.Vector3(i%9-4,.15,(i/9|0)-4);
+function fly(a,b,c,d,arc){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glow(c),blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(.8,.8,1);S.add(s);tweens.push({d,t:0,f:q=>{s.position.lerpVectors(a,b,q);s.position.y+=Math.sin(q*3.14)*arc},done:()=>S.remove(s)})}
+function burst(i){for(let k=0;k<10;k++){const a=k*.63;fly(at(i),at(i).add(new THREE.Vector3(Math.cos(a),0,Math.sin(a))),'#ffd1f0',.5,.7)}}
+function catPlace(i,done){const p=paws[1],to=at(i).sub(cat.position).add(new THREE.Vector3(0,.6,0)),up=to.clone().add(new THREE.Vector3(0,3,0));held.visible=true;
+ tween(.8,q=>setPaw(p,new THREE.Vector3().lerpVectors(p.rest,up,q)),()=>tween(.2,q=>setPaw(p,new THREE.Vector3().lerpVectors(up,to,q*q)),()=>{held.visible=false;shake=.35;burst(i);done();tween(.4,q=>setPaw(p,new THREE.Vector3().lerpVectors(to,p.rest,q)))}))}
 const stones=new THREE.Group();S.add(stones);let showNum=false;
 function label(t,c){const e=document.createElement('canvas');e.width=e.height=64;const g=e.getContext('2d');g.fillStyle=c;g.font='bold 40px sans-serif';g.textAlign='center';g.fillText(t,32,46);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(e),depthTest:false}));s.scale.set(.7,.7,1);return s}
-function draw(){const view=+$('rp').value,st=H[view];stones.clear();const num={};for(let k=1;k<=view;k++)if(H[k].move>=0)num[H[k].move]=k;
+function draw(){const view=+$('rp').value,st=H[view];stones.clear();marks={};for(const[n,x,c]of[[st.cb,-6,0xfff1dc],[st.cw,6,0x1d3f8f]]){ball(stones,.8,0x8b78e6,x,-.2,2.5,1,.25,1);for(let k=0;k<Math.min(n,30);k++)ball(stones,.25,c,x+(k%5-2)*.22,.05+(k/5|0)*.12,2.5+(k%2)*.3,1,.55,1)}const num={};for(let k=1;k<=view;k++)if(H[k].move>=0)num[H[k].move]=k;
  st.b.forEach((c,i)=>{if(!c)return;const g=new THREE.Group();g.position.set(i%9-4,.15,(i/9|0)-4);
   const m=ball(g,.43,c===1?0x1d3f8f:0xfff1dc,0,0,0,1,.55,1);
   if(c===1)ball(g,.2,0x4fd38a,.1,.12,.05,1.3,.7,1);else{const t=new THREE.Mesh(new THREE.TorusGeometry(.27,.035,8,24),mat(0xff9bb0));t.rotation.x=1.2;t.position.y=.2;g.add(t)}
   if(dead.has(i)){g.scale.setScalar(.6);const x=label('✕','#ff2d55');x.position.y=.5;g.add(x)}
   else if(showNum&&num[i]){const t=label(num[i],c===1?'#fff':'#222');t.position.y=.4;g.add(t)}
-  if(i===st.move)ball(g,.08,0xff2d55,0,.3,0);stones.add(g)});
+  if(i===st.move)ball(g,.08,0xff2d55,0,.3,0);stones.add(g);marks[i]=g});
  $('rpt').textContent=view+' / '+(H.length-1)}
 /* ===== 對局流程 ===== */
 let H,dead=new Set(),mode='menu',hard=true,worker,idle;
 const cur=()=>H[H.length-1];
 function say(t){$('say').textContent=t}
 function refresh(){const s=cur();$('rp').max=H.length-1;$('rp').value=H.length-1;
- const a=area(s.b),v=H.length<8?50:Math.max(0,Math.min(100,50+(a[2]+KOMI-a[1])*3));$('idx').value=v;$('pct').textContent=Math.round(v)+'%';ears.forEach((e,i)=>e.visible=i<v*.4);
+ const a=area(s.b),v=H.length<8?50:Math.max(0,Math.min(100,50+(a[2]+KOMI-a[1])*3));$('idx').value=v;$('pct').textContent=Math.round(v)+'%';ears.forEach((e,i)=>e.visible=i<(v-50)*.28);
  $('info').textContent=`${kind}｜提子：你 ${s.cb}、貓皇 ${s.cw}｜`+(mode==='mark'?'點棋子標記死子':mode==='over'?'對局結束':s.turn===1?'輪到你（黑）':'貓皇思考中…');
  $('score').hidden=$('resume').hidden=mode!=='mark';draw()}
-function stopAI(){if(worker)worker.terminate();worker=null}
-function newGame(){stopAI();dead.clear();H=[{b:Array(81).fill(0),turn:1,cb:0,cw:0,move:-1,passes:0}];mode='play';tense=false;say(CATS[kind][2]);$('modal').style.display='none';refresh();resetIdle()}
+function stopAI(){token++;drop=null;if(paws[1]){held.visible=false;setPaw(paws[1],paws[1].rest)}if(worker)worker.terminate();worker=null}
+function newGame(){stopAI();dead.clear();H=[{b:Array(81).fill(0),turn:1,cb:0,cw:0,move:-1,passes:0}];mode='play';tense=false;say(CATS[kind][2]);born=0;stamp.visible=false;$('modal').style.display='none';refresh();resetIdle()}
 function resetIdle(){clearTimeout(idle);idle=setTimeout(()=>{if(mode==='play'&&cur().turn===1){say('哈～欠……人類你睡著了嗎？');mood={t:2,type:'yawn'}}},20000)}
 function move(i){const s=cur(),c=s.turn;let n={...s,turn:3-c,move:i,passes:0};
  if(i<0){n.passes=s.passes+1;say(c===1?'虛手？你沒招了吧。':'本喵虛手。你也虛手就結算。')}
  else{const r=play(s.b,i,c);if(!r||H.some(h=>h.b.join('')===r.b.join(''))){say(r?'打劫：不能立刻回到先前的盤面喵。':'這裡不能下（禁著點）喵。');return}
-  n.b=r.b;n[c===1?'cb':'cw']+=r.cap;tone(c===1?220:330,.12,'square',.12,90);
+  s.b.forEach((q,p)=>{if(q&&!r.b[p])fly(at(p),new THREE.Vector3(c===1?-6:6,.3,2.5),'#fff0a0',.9,3)});n.b=r.b;n[c===1?'cb':'cw']+=r.cap;tone(c===1?220:330,.12,'square',.12,90);
   const atari=nb(i).some(p=>r.b[p]===3-c&&group(r.b,p).lib.size===1);tense=atari;
   if(r.cap){for(let k=0;k<Math.min(r.cap,6);k++)tone(600+k*150,.2,'sine',.12,1400,k*.08);mood={t:2,type:c===1?'puff':'wag'};say(c===1?'喵嗚！竟敢提本喵的毛線球！':'收下了～你的地球是本喵的玩具。');meow()}
   else if(atari){mood={t:2,type:c===1?'ear':'wag'};say(c===1?'叫吃？！本喵……才不緊張。':'叫吃！乖乖當貓奴吧。')}}
  H.push(n);resetIdle();
  if(n.passes>=2){mode='mark';estimateDead();say('雙方虛手。請確認死子（已自動預估）。')}
- refresh();if(mode==='play'&&n.turn===2)askAI()}
-function askAI(){stopAI();worker=new Worker(workerURL);worker.onmessage=e=>{stopAI();if(mode==='play')move(e.data)};
- worker.postMessage({b:cur().b,seen:H.map(h=>h.b.join('')),hard,passed:cur().passes>0})}
+ refresh();if(c===1&&i>=0){drop={i,t:0};setTimeout(()=>burst(i),350)}if(mode==='play'&&n.turn===2)askAI()}
+function askAI(){const k=++token,t0=Date.now();if(worker)worker.terminate();worker=new Worker(workerURL);
+ worker.onmessage=e=>{worker.terminate();worker=null;setTimeout(()=>{if(k!==token||mode!=='play')return;e.data<0?move(-1):catPlace(e.data,()=>{move(e.data);if(mode==='play'&&!cur().passes)$('say').textContent+='　輪到你了！'})},Math.max(0,900-(Date.now()-t0)))};
+ say('貓皇的回合：讓本喵想想……');worker.postMessage({b:cur().b,seen:H.map(h=>h.b.join('')),hard,passed:cur().passes>0})}
 function estimateDead(){const b=cur().b,own=Array(81).fill(0),T=300;for(let t=0;t<T;t++){const f=playout(b.slice(),t%2+1),o=f.slice();regions(f).forEach(r=>r.s.forEach(i=>o[i]=r.owner));o.forEach((c,i)=>own[i]+=c===1?1:c===2?-1:0)}
  dead.clear();b.forEach((c,i)=>{if(c&&own[i]/T*(c===1?1:-1)<-.4)dead.add(i)})}
 function score(){const s=cur(),b=s.b.slice();let black=s.cb,white=s.cw+KOMI;dead.forEach(i=>{b[i]===1?white++:black++;b[i]=0});
  regions(b).forEach(r=>{if(r.owner===1)black+=r.s.length;if(r.owner===2)white+=r.s.length});finish(black>white,`黑 ${black} 目，白 ${white} 目（含貼目 6.5）`)}
-function finish(win,detail){stopAI();mode='over';tense=false;refresh();mood={t:999,type:win?'cute':'wag'};
+function finish(win,detail){stopAI();mode='over';tense=false;refresh();mood={t:999,type:win?'cute':'wag'};if(!win){stamp.visible=true;tween(.6,q=>{const z=14-8*q;stamp.scale.set(z,z,1)},()=>shake=.5)}
  if(win){[0,1,2].forEach(k=>setTimeout(meow,k*700));[523,659,784,1047].forEach((f,k)=>tone(f,.4,'triangle',.15,null,k*.18))}else{ears.forEach(e=>e.visible=true);[392,330,262,196].forEach((f,k)=>tone(f,.5,'sawtooth',.1,null,k*.25))}
  say(win?'喵嗚～再陪本喵下一盤嘛～ 喵喵！':'全人類，開罐頭吧！');
  setTimeout(()=>{if(mode==='over')ask(win?'你贏了！貓皇撒嬌中 🐾':'地球淪陷，全人類成為貓奴 🐾',detail,[['再來一局',newGame],['查看棋譜',()=>{}],['退出遊戲',menu]])},1500)}
@@ -146,18 +174,25 @@ $('rp').oninput=draw;
 let yaw=0,pitch=.85,down;
 $('top').onclick=()=>{yaw=0;pitch=1.55};
 const cv=R.domElement,ray=new THREE.Raycaster();
+const ghost=new THREE.Mesh(new THREE.SphereGeometry(.43,20,12),mat(0x1d3f8f,{transparent:true,opacity:.45}));ghost.scale.y=.55;const no=label('✕','#ff2d55');S.add(ghost,no);ghost.visible=no.visible=false;
+function cell(e){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);const p=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.1),new THREE.Vector3());if(!p)return -1;const x=Math.round(p.x+4),y=Math.round(p.z+4);return x<0||x>8||y<0||y>8?-1:y*9+x}
+function hover(e){const i=cell(e);ghost.visible=no.visible=false;if(i<0||mode!=='play'||cur().turn!==1||!live()||cur().b[i])return;const r=play(cur().b,i,1),ok=r&&!H.some(h=>h.b.join('')===r.b.join(''));const m=ok?ghost:no;m.visible=true;m.position.copy(at(i));m.position.y=.3}
 cv.onpointerdown=e=>{down={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{if(!down)return;yaw=Math.max(-.7,Math.min(.7,yaw-(e.clientX-down.px)*.005));pitch=Math.max(.45,Math.min(1.55,pitch+(e.clientY-down.py)*.005));down.px=e.clientX;down.py=e.clientY};
+cv.onpointermove=e=>{if(!down){hover(e);return}yaw=Math.max(-.7,Math.min(.7,yaw-(e.clientX-down.px)*.005));pitch=Math.max(.45,Math.min(1.55,pitch+(e.clientY-down.py)*.005));down.px=e.clientX;down.py=e.clientY};
 cv.onpointerup=e=>{const d=down;down=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||!live())return;
- ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);const p=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.1),new THREE.Vector3());if(!p)return;
- const x=Math.round(p.x+4),y=Math.round(p.z+4);if(x<0||x>8||y<0||y>8)return;const i=y*9+x;
+ const i=cell(e);if(i<0)return;ghost.visible=false;
  if(mode==='play'&&cur().turn===1)move(i);else if(mode==='mark'&&cur().b[i]){const off=dead.has(i);group(cur().b,i).s.forEach(k=>off?dead.delete(k):dead.add(k));draw()}};
 function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 onresize=resize;resize();
 let last=0;
 function loop(ms){const t=ms/1000,dt=t-last;last=t;const d=Math.max(17,13/cam.aspect);
  cam.position.set(d*Math.sin(yaw)*Math.cos(pitch),d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch));cam.lookAt(0,pitch>1.4?0:1.5,pitch>1.4?0:-2);
- earth.rotation.y=t*.15;
+ earth.rotation.y=t*.15;const step=Math.min(dt,.05);
+ tweens.slice().forEach(w=>{w.t+=step;const q=Math.min(1,w.t/w.d),live_=w.k===undefined||w.k===token;if(live_)w.f(q);if(q>=1||!live_){tweens.splice(tweens.indexOf(w),1);if(live_&&w.done)w.done()}});
+ if(drop&&marks[drop.i]){drop.t+=step;const q=Math.min(1,drop.t/.35);marks[drop.i].position.y=.15+4*(1-q*q);if(q>=1)drop=null}
+ if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;shake-=step}
+ stars.forEach((s,k)=>s.material.opacity=.65+.35*Math.sin(t*1.5+k*3));dust.rotation.y=t*.08;const u=(t%7)/1.2;meteor.visible=u<1;meteor.position.set(-30+45*u,22-10*u,-35);meteor.material.rotation=-.22;
+ born=Math.min(1,born+step/1.6);if(cat)cat.position.y=1.5-9*(1-born)**2;
  if(cat){mood.t-=dt;const m=mood.t>0?mood.type:'';tail.rotation.z=Math.sin(t*(m==='wag'?9:2))*.3;cat.scale.setScalar(m==='puff'?1.15:1);cat.rotation.z=m==='cute'?Math.sin(t*4)*.3:0;
   eyes.forEach(e=>e.scale.y=m==='yawn'||m==='cute'?.15:m==='ear'?.5:t%4<.12?.1:1)}
  R.render(S,cam);requestAnimationFrame(loop)}
