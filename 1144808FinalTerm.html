@@ -15,7 +15,7 @@ meter{width:180px}
 #modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#160f33dd}
 #box{max-width:520px;max-height:90vh;overflow:auto;text-align:center;padding:20px}
 h1{color:#ffb84d;margin:0 0 10px}
-#love{color:#ff8fb4;font-size:20px;text-shadow:0 0 6px #000}
+#love{color:#ff8fb4;font-size:20px;text-shadow:0 0 6px #000;opacity:0;transition:opacity .6s}#love.show{opacity:1}
 #fish{position:fixed;font-size:54px;display:none;z-index:5;cursor:grab;touch-action:none;user-select:none;filter:drop-shadow(0 0 10px #9fe8ff)}
 .pop{position:fixed;font-size:28px;pointer-events:none;color:#ff6f91;z-index:6;animation:up 1.6s ease-out forwards}
 @keyframes up{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-120px) scale(1.4)}}
@@ -34,9 +34,9 @@ h1{color:#ffb84d;margin:0 0 10px}
 <div id="hud"><div id="info"></div><div>貓奴化指數 <meter id="idx" min="0" max="100" value="50"></meter> <span id="pct"></span></div><div id="love"></div><div id="say"></div></div>
 <div id="bar">
 <div>回放 <input id="rp" type="range" min="0" value="0" aria-label="歷史棋步"> <span id="rpt"></span></div>
-<button id="pass">虛手</button><button id="undo">悔棋</button><button id="again">重來</button><button id="resign">認輸</button><button id="score" hidden>確認死子並計分</button><button id="resume" hidden>有爭議，繼續下</button><button id="num">手順</button><button id="top">俯視</button><button id="mute">靜音</button><button id="help">規則</button><button id="quit">退出遊戲</button>
+<button id="pass">虛手</button><button id="undo">悔棋</button><button id="again">重來</button><button id="resign">認輸</button><button id="score" hidden>確認死子並計分</button><button id="resume" hidden>有爭議，繼續下</button><button id="num">手順</button><button id="top">俯視</button><button id="mute">靜音</button><button id="spd">速度 ×1</button><button id="help">規則</button><button id="quit">退出遊戲</button>
 </div>
-<div id="fish">🐟</div><div id="cg"></div>
+<div id="cg"></div>
 <div id="modal"><div id="box"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -98,11 +98,11 @@ const dust=dots(220,()=>{const a=Math.random()*7,r=6.3+Math.random()*1.5;return[
 dots(5,i=>[[13,7,-14],[11.6,9,-14],[13,9.7,-14],[14.4,9,-14],[13.2,7.6,-14]][i],2.2,'#fff0a0');
 for(const[r,hh,y,rot,c]of[[5.4,3.6,-2.2,0,0x8b78e6],[3.6,5.2,-3,.5,0x6f5fd8],[2,6.5,-3.6,1,0xb89cff]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,.3,hh,6),mat(c,{emissive:0x3a2a99,shininess:90,transparent:true,opacity:.88}));m.position.y=y;m.rotation.y=rot;S.add(m)}
 const hex=new THREE.Mesh(new THREE.TorusGeometry(5.4,.09,6,6),mat(0xbff6ff,{emissive:0x7fe8ff}));hex.rotation.x=Math.PI/2;hex.position.y=-.4;S.add(hex);
-const under=new THREE.Sprite(new THREE.SpriteMaterial({map:glow('#ff9ed2'),blending:THREE.AdditiveBlending,depthWrite:false}));under.scale.set(16,16,1);under.position.y=-3.5;S.add(under);
+const under=new THREE.Mesh(new THREE.CircleGeometry(9,48),new THREE.MeshBasicMaterial({map:glow('#ff9ed2'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));under.rotation.x=-Math.PI/2;under.position.y=-1;S.add(under);
 const planet=new THREE.Group();planet.position.set(19,9,-27);planet.rotation.set(.5,0,.3);S.add(planet);ball(planet,3,0xff9ed2,0,0,0);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(4.6,.35,2,60),mat(0xffe6a8,{emissive:0x665522}));ring.rotation.x=1.57;planet.add(ring);
 const meteor=new THREE.Sprite(new THREE.SpriteMaterial({map:glow('#9fe8ff'),blending:THREE.AdditiveBlending}));meteor.scale.set(3,.35,1);S.add(meteor);
-const slab=new THREE.Mesh(new THREE.BoxGeometry(9.4,.3,9.4),mat(0xc99b63));slab.position.y=-.2;S.add(slab);
+const slab=new THREE.Mesh(new THREE.BoxGeometry(9.4,.3,9.4),mat(0xc99b63,{shininess:3,specular:0x000000}));slab.position.y=-.2;S.add(slab);
 for(let k=-4;k<=4;k++)for(const r of[0,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(r?.04:8,.02,r?8:.04),mat(0x3a2410));l.position.set(r?k:0,-.04,r?0:k);S.add(l)}
 [[2,2],[6,2],[4,4],[2,6],[6,6]].forEach(([x,y])=>ball(S,.09,0x3a2410,x-4,-.03,y-4,1,.3,1));
 const earth=new THREE.Group();earth.position.set(-12,0,-9);S.add(earth);const land=paint(512,256,g=>{const o=g.createLinearGradient(0,0,0,256);o.addColorStop(0,'#2a6fd6');o.addColorStop(.5,'#3fa0ff');o.addColorStop(1,'#2a6fd6');g.fillStyle=o;g.fillRect(0,0,512,256);
@@ -113,7 +113,11 @@ const cloudT=paint(512,256,g=>{for(let i=0;i<70;i++){const x=Math.random()*512,y
 const clouds=ball(earth,2.58,0xffffff,0,0,0);clouds.material=new THREE.MeshPhongMaterial({map:cloudT,transparent:true,depthWrite:false});
 const air=new THREE.Sprite(new THREE.SpriteMaterial({map:glow('rgba(110,200,255,.5)'),transparent:true,depthWrite:false}));air.scale.set(8,8,1);earth.add(air);
 const stamp=new THREE.Sprite(new THREE.SpriteMaterial({map:paint(64,64,g=>{g.fillStyle='#ff5f9e';[[32,42,14],[13,27,7],[25,14,7],[41,14,7],[52,27,7]].forEach(([x,y,r])=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()})}),depthTest:false}));stamp.position.copy(earth.position);stamp.visible=false;S.add(stamp);
-const ears=[];for(let i=0;i<14;i++){const g=new THREE.Group(),v=rndDir();for(const s of[-1,1]){cone(g,.36,.7,0xffd29a,s*.38,.15,0);cone(g,.2,.45,0xff8fb4,s*.38,.12,.15);ball(g,.34,0xffd29a,s*.38,-.15,0,1,.6,1)}g.position.copy(v).multiplyScalar(2.7);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);earth.add(g);ears.push(g)}
+const ears=[];const CC=[0xeba55c,0x2a2630,0xf6f1ea,0xcfcfd6,0xd9b38c];
+for(let i=0;i<16;i++){const g=new THREE.Group(),v=rndDir(),c=CC[i%5],k=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.ConeGeometry(.28,.7,16),mat(c));body.position.y=.35;k.add(body);ball(k,.24,c,0,.78,0);
+ for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.ConeGeometry(.09,.2,8),mat(c));e.position.set(s*.14,1.0,0);e.rotation.z=-s*.25;k.add(e);ball(k,.03,0x111111,s*.09,.82,.21)}
+ ball(k,.025,0xff8fb4,0,.76,.235);k.rotation.y=Math.random()*6.28;g.add(k);g.position.copy(v).multiplyScalar(2.5);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);earth.add(g);ears.push(g)}
 /* ===== 貓皇 ===== */
 const CATS={橘貓:[0xeba55c,0xfff0d0,'本喵餓了，快點輸。'],黑貓:[0x25222b,0x3b3745,'你的下一步，本喵早看穿了。'],白貓:[0xf6f3ee,0xffffff,'能與本喵對弈是你的榮幸。'],三花貓:[0xf6f3ee,0xfff6ea,'哼，才不是想陪你玩呢。'],賓士貓:[0x22222a,0xffffff,'請賜教，未來的鏟屎官。']};
 let cat,tail,eyes=[],kind='橘貓',mood={t:0,type:''};
@@ -152,30 +156,31 @@ function makeCat(){if(cat)S.remove(cat);cat=new THREE.Group();eyes=[];const[c,w]
  tail=new THREE.Group();tail.position.set(2.2,-4,-1.2);cat.add(tail);tailMesh=new THREE.Mesh(new THREE.BufferGeometry(),furM(0xffffff,tT));tail.add(tailMesh);tailTip=B(tail,.17,F,0,0,0);updateTail(0);
  cat.position.set(0,1.5,-9);S.add(cat)}
 /* ===== 棋子 ===== */
-let token=0,tweens=[],drop=null,shake=0,marks={},born=0;
+let spd=1,token=0,tweens=[],drop=null,shake=0,marks={},born=0;
 const tween=(d,f,done)=>tweens.push({d,f,done,t:0,k:token});
 const at=i=>new THREE.Vector3(i%9-4,.15,(i/9|0)-4);
 function fly(a,b,c,d,arc){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glow(c),blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(.8,.8,1);S.add(s);tweens.push({d,t:0,f:q=>{s.position.lerpVectors(a,b,q);s.position.y+=Math.sin(q*3.14)*arc},done:()=>S.remove(s)})}
 function burst(i){for(let k=0;k<10;k++){const a=k*.63;fly(at(i),at(i).add(new THREE.Vector3(Math.cos(a),0,Math.sin(a))),'#ffd1f0',.5,.7)}}
 function catPlace(i,done){const p=paws[1],to=at(i).sub(cat.position).add(new THREE.Vector3(0,.6,0)),up=to.clone().add(new THREE.Vector3(0,3,0));held.visible=true;
  tween(.8,q=>setPaw(p,new THREE.Vector3().lerpVectors(p.rest,up,q)),()=>tween(.2,q=>setPaw(p,new THREE.Vector3().lerpVectors(up,to,q*q)),()=>{held.visible=false;shake=.35;burst(i);done();tween(.4,q=>setPaw(p,new THREE.Vector3().lerpVectors(to,p.rest,q)))}))}
+let lastGlow,lastMat;const glowT=glow('#ffe9a8');
 function pads(g){const pk=0xff8fb4;ball(g,.13,pk,0,.235,.07,1.1,.3,.85);[[-.15,-.07],[-.05,-.15],[.05,-.15],[.15,-.07]].forEach(([x,z])=>ball(g,.055,pk,x,.245,z,1,.4,1.1))}
 const stones=new THREE.Group();S.add(stones);let showNum=false;
 function label(t,c){const e=document.createElement('canvas');e.width=e.height=64;const g=e.getContext('2d');g.fillStyle=c;g.font='bold 40px sans-serif';g.textAlign='center';g.fillText(t,32,46);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(e),depthTest:false}));s.scale.set(.7,.7,1);return s}
-function draw(){const view=+$('rp').value,st=H[view];stones.clear();marks={};for(const[n,x,c]of[[st.cb,-6,0xfff1dc],[st.cw,6,0x1d3f8f]]){ball(stones,.8,0x8b78e6,x,-.2,2.5,1,.25,1);for(let k=0;k<Math.min(n,30);k++)ball(stones,.25,c,x+(k%5-2)*.22,.05+(k/5|0)*.12,2.5+(k%2)*.3,1,.55,1)}const num={};for(let k=1;k<=view;k++)if(H[k].move>=0)num[H[k].move]=k;
+function draw(){const view=+$('rp').value,st=H[view];stones.clear();marks={};lastGlow=lastMat=null;for(const[n,x,c]of[[st.cb,-6,0xfff1dc],[st.cw,6,0x1d3f8f]]){ball(stones,.8,0x8b78e6,x,-.2,2.5,1,.25,1);for(let k=0;k<Math.min(n,30);k++)ball(stones,.25,c,x+(k%5-2)*.22,.05+(k/5|0)*.12,2.5+(k%2)*.3,1,.55,1)}const num={};for(let k=1;k<=view;k++)if(H[k].move>=0)num[H[k].move]=k;
  st.b.forEach((c,i)=>{if(!c)return;const g=new THREE.Group();g.position.set(i%9-4,.15,(i/9|0)-4);
-  ball(g,.43,c===1?0x0b1020:0xfff6ea,0,0,0,1,.55,1).material=c===1?mat(0x0b1020,{shininess:150,specular:0xffffff}):mat(0xfff6ea,{shininess:8,specular:0x111111});
+  const sm=ball(g,.43,0xffffff,0,0,0,1,.55,1);sm.material=c===1?mat(0x0b1020,{shininess:150,specular:0xffffff}):mat(0xfff6ea,{shininess:8,specular:0x111111});if(i===st.move){sm.material.emissive.setHex(c===1?0x2a2a44:0x6a5520);lastMat=sm.material}
   if(c===2)pads(g)
   if(dead.has(i)){g.scale.setScalar(.6);const x=label('✕','#ff2d55');x.position.y=.5;g.add(x)}
   else if(showNum&&num[i]){const t=label(num[i],c===1?'#fff':'#222');t.position.y=.4;g.add(t)}
-  if(i===st.move)ball(g,.08,0xff2d55,0,.3,0);stones.add(g);marks[i]=g});
+  if(i===st.move){const d=new THREE.Mesh(new THREE.CircleGeometry(.85,32),new THREE.MeshBasicMaterial({map:glowT,color:0xffd27a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));d.rotation.x=-Math.PI/2;d.position.y=-.1;g.add(d);lastGlow=d}stones.add(g);marks[i]=g});
  $('rpt').textContent=view+' / '+(H.length-1)}
 /* ===== 對局流程 ===== */
 let H,dead=new Set(),mode='menu',hard=true,worker,idle;
 const cur=()=>H[H.length-1];
 function say(t){$('say').textContent=t}
 function refresh(){const s=cur();$('rp').max=H.length-1;$('rp').value=H.length-1;
- const a=area(s.b),v=H.length<8?50:Math.max(0,Math.min(100,50+(a[2]+KOMI-a[1])*3));$('idx').value=v;$('pct').textContent=Math.round(v)+'%';ears.forEach((e,i)=>e.visible=i<(v-50)*.28);
+ const a=area(s.b),v=H.length<8?50:Math.max(0,Math.min(100,50+(a[2]+KOMI-a[1])*3));$('idx').value=v;$('pct').textContent=Math.round(v)+'%';ears.forEach((e,i)=>e.visible=i<(v-50)*.32);
  $('info').textContent=`${kind}｜提子：你 ${s.cb}、貓皇 ${s.cw}｜`+(mode==='mark'?'點棋子標記死子':mode==='over'?'對局結束':s.turn===1?'輪到你（黑）':'貓皇思考中…');
  $('score').hidden=$('resume').hidden=mode!=='mark';draw()}
 function stopAI(){token++;drop=null;if(paws[1]){held.visible=false;setPaw(paws[1],paws[1].rest)}if(worker)worker.terminate();worker=null}
@@ -192,7 +197,7 @@ function move(i){const s=cur(),c=s.turn;let n={...s,turn:3-c,move:i,passes:0};
  if(n.passes>=2){mode='mark';estimateDead();say('雙方虛手。請確認死子（已自動預估）。')}
  refresh();if(c===1&&i>=0){drop={i,t:0};setTimeout(()=>burst(i),350)}if(mode==='play'&&n.turn===2)askAI()}
 function askAI(){const k=++token,t0=Date.now();if(worker)worker.terminate();worker=new Worker(workerURL);
- worker.onmessage=e=>{worker.terminate();worker=null;setTimeout(()=>{if(k!==token||mode!=='play')return;e.data<0?move(-1):catPlace(e.data,()=>{move(e.data);if(mode==='play'&&!cur().passes)$('say').textContent+='　輪到你了！'})},Math.max(0,900-(Date.now()-t0)))};
+ worker.onmessage=e=>{worker.terminate();worker=null;setTimeout(()=>{if(k!==token||mode!=='play')return;e.data<0?move(-1):catPlace(e.data,()=>{move(e.data);if(mode==='play'&&!cur().passes)$('say').textContent+='　輪到你了！'})},Math.max(0,900/spd-(Date.now()-t0)))};
  say('貓皇的回合：讓本喵想想……');worker.postMessage({b:cur().b,seen:H.map(h=>h.b.join('')),hard,passed:cur().passes>0})}
 function estimateDead(){const b=cur().b,own=Array(81).fill(0),T=300;for(let t=0;t<T;t++){const f=playout(b.slice(),t%2+1),o=f.slice();regions(f).forEach(r=>r.s.forEach(i=>o[i]=r.owner));o.forEach((c,i)=>own[i]+=c===1?1:c===2?-1:0)}
  dead.clear();b.forEach((c,i)=>{if(c&&own[i]/T*(c===1?1:-1)<-.4)dead.add(i)})}
@@ -212,41 +217,66 @@ $('undo').onclick=()=>{if(mode!=='play'||H.length<2)return;stopAI();do H.pop();w
 $('again').onclick=()=>ask('重新開始？','目前棋局會清除。',[['重來',newGame],['取消',()=>{}]]);
 $('resign').onclick=()=>{if(mode==='play')ask('確定認輸？','地球就靠你了。',[['認輸',()=>finish(false,'你認輸了')],['繼續下',()=>{}]])};
 $('quit').onclick=()=>ask('退出遊戲？','目前棋局不會保存。',[['退出',menu],['取消',()=>{}]]);
-$('help').onclick=()=>ask('規則','九路棋盤，黑先，比目法，白方貼目 6.5（沿用台灣常見的十九路貼目）。棋子沒有氣會被提走；禁止自殺；不可重現先前盤面。雙方連續虛手後標記死子，目數＝圍住的空點＋提子與死子。雙活等特殊情形由簡化方式計算。',[['知道了',()=>{}]]);
+$('help').onclick=()=>ask('規則說明',`<div style="text-align:left;font-size:15px">
+<b>■ 怎麼玩</b><br>棋盤有 9×9 條線，棋子下在線和線的交叉點上。你執黑先下，貓皇執白，輪流各下一手。點交叉點就能落子，不想下就按「虛手」。目標是圍住比對手更多的空地。<br><br>
+<b>■ 怎麼吃子</b><br>棋子上下左右緊貼的空位叫「氣」。把對方一串棋的氣全部堵住，就能把它們吃掉拿走。你只剩最後一口氣時，下一步就會被吃，小心！<br><br>
+<b>■ 不能下的地方</b><br>1. 自己下進去就沒氣，又吃不到對方的子，這手不能下。<br>2. 不能讓棋盤回到以前出現過的樣子。例如你剛被吃一子，不能馬上吃回去，要先在別處下一手。<br><br>
+<b>■ 怎麼算輸贏</b><br>雙方連續按虛手，棋局就結束。接著要確認「死子」，也就是已經救不活的棋，系統會先幫你猜好，你可以點棋子修正，再按「確認死子並計分」。<br>分數 ＝ 圍住的空點數 ＋ 吃掉的子數（含死子）。白棋再加 6.5 分。分數高的人贏。同時碰到黑白兩色的空點，不算任何人的地。<br><br>
+<b>■ 餵魚小遊戲</b><br>你下滿 5 手後，星空會飄過一條魚，抓住它拖到貓皇身上就能餵食，貓皇會越來越喜歡你，但不會因此放水喔。<br><br>
+<b>■ 名詞解釋</b><br>
+<b>氣</b>：棋子旁邊的空位，是棋子的「呼吸口」。<br>
+<b>叫吃</b>：把對方逼到只剩一口氣。<br>
+<b>提子</b>：把沒氣的棋子吃掉，從棋盤拿走。<br>
+<b>禁著點</b>：規則不允許下的位置，例如下去會自己沒氣的點。<br>
+<b>打劫</b>：兩邊可以一直互相吃來吃去的局面，規則要求中間必須先下別處，避免無限循環。<br>
+<b>虛手</b>：這一手不下棋，直接讓對方下。<br>
+<b>死子</b>：留在棋盤上、但已經救不活的棋子，算分時視為被吃掉。<br>
+<b>目</b>：圍住的一個空點算一目，也是計分的單位。<br>
+<b>貼目</b>：黑棋先下有優勢，所以白棋先加分補償，這裡是 6.5 目，半目是為了不會平手。<br>
+<b>比目法</b>：台灣常見的算法，用「空點＋吃掉的子」來比分。
+</div>`,[['知道了',()=>{}]]);
 $('score').onclick=score;
 $('resume').onclick=()=>{mode='play';dead.clear();cur().passes=0;refresh();if(cur().turn===2)askAI()};
 $('num').onclick=()=>{showNum=!showNum;draw()};
 $('mute').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:1;$('mute').textContent=muted?'開聲音':'靜音'};
-$('rp').oninput=draw;
+$('rp').oninput=draw;$('spd').onclick=()=>{spd=spd===1?1.5:spd===1.5?2:1;$('spd').textContent='速度 ×'+spd};
 let yaw=0,pitch=.85,down;
 $('top').onclick=()=>{yaw=0;pitch=1.55};
 const cv=R.domElement,ray=new THREE.Raycaster();
 const ghost=new THREE.Mesh(new THREE.SphereGeometry(.43,20,12),mat(0x0b1020,{transparent:true,opacity:.5}));ghost.scale.y=.55;const no=label('✕','#ff2d55');S.add(ghost,no);ghost.visible=no.visible=false;
 function cell(e){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);const p=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.1),new THREE.Vector3());if(!p)return -1;const x=Math.round(p.x+4),y=Math.round(p.z+4);return x<0||x>8||y<0||y>8?-1:y*9+x}
 function hover(e){const i=cell(e);ghost.visible=no.visible=false;if(i<0||mode!=='play'||cur().turn!==1||!live()||cur().b[i])return;const r=play(cur().b,i,1),ok=r&&!H.some(h=>h.b.join('')===r.b.join(''));const m=ok?ghost:no;m.visible=true;m.position.copy(at(i));m.position.y=.3}
-cv.onpointerdown=e=>{down={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{if(!down){hover(e);return}yaw=Math.max(-.7,Math.min(.7,yaw-(e.clientX-down.px)*.005));pitch=Math.max(.45,Math.min(1.55,pitch+(e.clientY-down.py)*.005));down.px=e.clientX;down.py=e.clientY};
-cv.onpointerup=e=>{const d=down;down=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||!live())return;
+cv.onpointerdown=e=>{if(grabFish(e))return;down={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(fish.drag){dragFish(e);return}if(!down){hover(e);return}yaw=Math.max(-.7,Math.min(.7,yaw-(e.clientX-down.px)*.005));pitch=Math.max(.45,Math.min(1.55,pitch+(e.clientY-down.py)*.005));down.px=e.clientX;down.py=e.clientY};
+cv.onpointerup=e=>{if(fish.drag){dropFish(e);return}const d=down;down=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||!live())return;
  const i=cell(e);if(i<0)return;ghost.visible=false;
  if(mode==='play'&&cur().turn===1)move(i);else if(mode==='mark'&&cur().b[i]){const off=dead.has(i);group(cur().b,i).s.forEach(k=>off?dead.delete(k):dead.add(k));draw()}};
 /* ===== 魚、好感度、CG ===== */
 let love=0,cgDone=false,cgOn=false,cgT={},fish={p:-1,y:.2,dir:1,next:5,dur:8,drag:false};
-const fe=$('fish'),CGN={橘貓:'orange',黑貓:'black',白貓:'white',三花貓:'calico',賓士貓:'tuxedo'};
+const CGN={橘貓:'orange',黑貓:'black',白貓:'white',三花貓:'calico',賓士貓:'tuxedo'};
 const LINES={橘貓:'才、才不是因為魚好吃……喵喵喵，這次本喵就特別摸你一下！',黑貓:'哼，你這個人類，竟然讓本喵的心跳亂了……喵喵喵，不准告訴別人。',白貓:'本喵向來高貴冷豔……可是你的魚，喵喵喵，意外地讓人安心。',三花貓:'別誤會，本喵只是剛好心情好……喵喵喵，下次還要喔。',賓士貓:'承蒙款待，今日起准許你稱呼本喵為貓皇陛下……喵喵喵。'};
 const pick=a=>a[Math.random()*a.length|0];
 function updateLove(){$('love').textContent='好感度 '+'♥'.repeat(love)+'♡'.repeat(5-love)}
+let loveT;function showLove(ms){const l=$('love');l.classList.add('show');clearTimeout(loveT);if(ms)loveT=setTimeout(()=>l.classList.remove('show'),ms)}
+const fishG=new THREE.Group(),fm=mat(0x6fc8ff,{emissive:0x1a5a88,shininess:80});
+ball(fishG,.8,0x6fc8ff,0,0,0,1.5,.75,.5).material=fm;
+{const tl=new THREE.Mesh(new THREE.ConeGeometry(.7,1.1,3),fm);tl.rotation.z=-Math.PI/2;tl.position.x=-1.7;tl.scale.z=.4;fishG.add(tl);const fn=new THREE.Mesh(new THREE.ConeGeometry(.35,.6,3),fm);fn.position.y=.75;fn.scale.z=.3;fishG.add(fn);ball(fishG,.12,0x111111,.85,.15,.3);ball(fishG,.5,0xffffff,.1,-.2,.15,1.4,.5,.4).material=mat(0xd8f4ff);
+ const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glow('#9fe8ff'),blending:THREE.AdditiveBlending,depthWrite:false}));gl.scale.set(5,5,1);fishG.add(gl)}
+const fishHit=new THREE.Mesh(new THREE.SphereGeometry(2.2,8,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));fishG.add(fishHit);fishG.visible=false;S.add(fishG);
 function fishTick(t,dt){const ok=mode==='play'&&!cgOn&&H.slice(1).filter(s=>s.turn===2).length>=5;
- if(!ok){if(!fish.drag){fe.style.display='none';fish.p=-1}return}
+ if(!ok){fish.drag=false;fishG.visible=false;fish.p=-1;return}
  if(fish.drag)return;
- if(fish.p<0){fish.next-=dt;if(fish.next>0){fe.style.display='none';return}fish.p=0;fish.y=.12+Math.random()*.25;fish.dir=Math.random()<.5?1:-1;fe.style.display='block'}
- else{fish.p+=dt/fish.dur;if(fish.p>=1){fish.p=-1;fish.next=5;fe.style.display='none';return}}
- const q=fish.dir>0?fish.p:1-fish.p;fe.style.left=(q*(innerWidth+120)-60)+'px';fe.style.top=(fish.y*innerHeight+Math.sin(t*2)*18)+'px';fe.style.transform=`translate(-50%,-50%) scaleX(${fish.dir>0?-1:1})`}
-fe.onpointerdown=e=>{fish.drag=true;fe.setPointerCapture(e.pointerId);fe.style.transform='translate(-50%,-50%) scale(1.3)';e.preventDefault()};
-fe.onpointermove=e=>{if(fish.drag){fe.style.left=e.clientX+'px';fe.style.top=e.clientY+'px'}};
-fe.onpointerup=e=>{if(!fish.drag)return;fish.drag=false;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);if(ray.intersectObject(cat,true).length)feed()};
+ if(fish.p<0){fish.next-=dt;if(fish.next>0){fishG.visible=false;return}fish.p=0;fish.y=Math.random();fish.dir=Math.random()<.5?1:-1;fishG.visible=true}
+ else{fish.p+=dt/fish.dur;if(fish.p>=1){fish.p=-1;fish.next=5;fishG.visible=false;return}}
+ const q=fish.dir>0?fish.p:1-fish.p;fishG.position.set(-22+q*44,4+fish.y*6+Math.sin(t*2)*.5,-14);fishG.scale.setScalar(1.3);fishG.rotation.y=fish.dir>0?0:Math.PI;fishG.rotation.z=Math.sin(t*6)*.08}
+function aim(e){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)}
+function grabFish(e){if(!fishG.visible||fish.drag||fish.p<0)return false;aim(e);const hf=ray.intersectObject(fishHit)[0];if(!hf)return false;const hc=ray.intersectObject(cat,true)[0];if(hc&&hc.distance<hf.distance)return false;
+ fish.drag=true;cv.setPointerCapture(e.pointerId);fishG.scale.setScalar(1.6);showLove(0);return true}
+function dragFish(e){aim(e);const p=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),4),new THREE.Vector3());if(p){fishG.position.copy(p);fishG.scale.setScalar(1.6);fishG.rotation.y=0}}
+function dropFish(e){fish.drag=false;aim(e);if(ray.intersectObject(cat,true).length)feed();else showLove(1500)}
 function popHearts(){const v=new THREE.Vector3(0,4.5,-8.6).project(cam),x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight;for(let k=0;k<8;k++){const s=document.createElement('span');s.className='pop';s.textContent='♥';s.style.left=x+(Math.random()-.5)*140+'px';s.style.top=y+(Math.random()-.5)*60+'px';s.style.animationDelay=k*.08+'s';document.body.append(s);setTimeout(()=>s.remove&&s.remove(),2400)}}
-function feed(){if(mode!=='play'||cur().turn!==1){say(pick(['喵！先等我下完這棋','喵！先等我思考一下']));mood={t:1.5,type:'wag'};return}
- love=Math.min(5,love+1);fish.p=-1;fish.next=5;fe.style.display='none';mood={t:1.4,type:'chew'};popHearts();tone(880,.3,'sine',.1,1320);updateLove();
+function feed(){if(mode!=='play'||cur().turn!==1){say(pick(['喵！先等我下完這棋','喵！先等我思考一下']));mood={t:1.5,type:'wag'};showLove(1500);return}
+ love=Math.min(5,love+1);fish.p=-1;fish.next=5;fishG.visible=false;showLove(love>=5?4000:2400);mood={t:1.4,type:'chew'};popHearts();tone(880,.3,'sine',.1,1320);updateLove();
  say(pick(['哼……魚還不錯。但吃了也不會放水喵。','本喵收下了。下一手可不會手下留情喵！','別以為討好本喵就能贏，人類。']));
  if(love>=5&&!cgDone){cgDone=true;setTimeout(()=>say('……人類，過來一點。'),1200);setTimeout(startCG,2600)}}
 function startCG(){if(mode!=='play'||cur().turn!==1){setTimeout(startCG,800);return}
@@ -259,7 +289,7 @@ function startCG(){if(mode!=='play'||cur().turn!==1){setTimeout(startCG,800);ret
  cgT.fx=setInterval(()=>{const s=document.createElement('span');const hrt=Math.random()<.7;s.className=hrt?'hrt':'spk';s.textContent=hrt?'♥':'✦';s.style.left=Math.random()*100+'%';s.style.fontSize=(14+Math.random()*34)+'px';if(hrt){s.style.animationDuration=4+Math.random()*4+'s'}else{s.style.top=Math.random()*80+'%'}el.append(s);setTimeout(()=>s.remove&&s.remove(),8500)},260);
  cgT.bell=setInterval(()=>tone(pick([784,988,1175,1568]),1.4,'sine',.07),700);
  const fin=ms=>{done=true;cgT.auto=setTimeout(()=>endCG(),ms)};
- cgT.iv=setInterval(()=>{cap.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(cgT.iv);fin(4500)}},90);
+ cgT.iv=setInterval(()=>{cap.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(cgT.iv);fin(4500)}},90/spd);
  el.onclick=()=>{if(!done){clearInterval(cgT.iv);cap.textContent=text;fin(3500)}else endCG()}}
 function cgOff(quiet){clearInterval(cgT.fx);clearInterval(cgT.bell);clearInterval(cgT.iv);clearTimeout(cgT.auto);if(!cgOn)return;cgOn=false;const el=$('cg');el.classList.remove('on');setTimeout(()=>{if(!cgOn)el.style.display='none'},1000);if(master)master.gain.value=muted?0:1}
 function endCG(){if(!cgOn)return;cgOff();if(mode==='cg')mode='play';say('……繼續下棋，別得意喵。');refresh()}
@@ -268,7 +298,7 @@ onresize=resize;resize();
 let last=0;
 function loop(ms){const t=ms/1000,dt=t-last;last=t;const d=Math.max(17,13/cam.aspect);
  cam.position.set(d*Math.sin(yaw)*Math.cos(pitch),d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch));cam.lookAt(0,pitch>1.4?0:1.5,pitch>1.4?0:-2);
- earth.rotation.y=t*.15;fishTick(t,Math.min(dt,.1));if(tailMesh)updateTail(t);clouds.rotation.y=t*.05;const step=Math.min(dt,.05);
+ earth.rotation.y=t*.15;fishTick(t,Math.min(dt,.1));if(lastGlow){const k=Math.sin(t*3);lastGlow.material.opacity=.65+.35*k;if(lastMat)lastMat.emissiveIntensity=.7+.3*k}if(tailMesh)updateTail(t);clouds.rotation.y=t*.05;const step=Math.min(dt,.05)*spd;
  tweens.slice().forEach(w=>{w.t+=step;const q=Math.min(1,w.t/w.d),live_=w.k===undefined||w.k===token;if(live_)w.f(q);if(q>=1||!live_){tweens.splice(tweens.indexOf(w),1);if(live_&&w.done)w.done()}});
  if(drop&&marks[drop.i]){drop.t+=step;const q=Math.min(1,drop.t/.35);marks[drop.i].position.y=.15+4*(1-q*q);if(q>=1)drop=null}
  if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;shake-=step}
