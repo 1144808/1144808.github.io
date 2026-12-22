@@ -153,17 +153,23 @@ function makeCat(){if(cat)S.remove(cat);cat=new THREE.Group();eyes=[];const[c,w]
  B(hd,.22,mat(0xff6f91),0,-.35,2.85);B(hd,.3,mat(0xb5446a),0,-1.25,2.45,1.3,.6,.5);
  crownG=new THREE.Group();hd.add(crownG);const gold=mat(0xffd23f,{emissive:0x664400}),rim=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.45,20),gold);rim.position.y=2.75;crownG.add(rim);
  for(let k=0;k<5;k++){const a=k*1.256,q=new THREE.Mesh(new THREE.ConeGeometry(.28,.75,16),gold);q.position.set(Math.sin(a)*.85,3.3,Math.cos(a)*.85);crownG.add(q);B(crownG,.13,mat(0xff4f8b),Math.sin(a)*.85,3.75,Math.cos(a)*.85)}
- pacG=new THREE.Group();pacG.position.set(.2,2.6,.4);pacG.rotation.set(-.25,0,.18);pacG.scale.setScalar(1.5);hd.add(pacG);
- {const pm=mat(0xff9ec7,{shininess:90,specular:0xffffff}),bl=mat(0x7fd6ff,{shininess:90,specular:0xffffff});
-  const sd=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.16,32),pm);sd.rotation.x=Math.PI/2;sd.position.y=.7;pacG.add(sd);
-  for(const s of[-1,1]){const ho=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.2,12),mat(0xffe3f0));ho.rotation.x=Math.PI/2;ho.position.set(s*.5,.7,0);pacG.add(ho)}
-  const rg=new THREE.Mesh(new THREE.TorusGeometry(.5,.12,14,28),bl);rg.position.set(0,.7,.3);pacG.add(rg);B(pacG,.4,mat(0xffe0a3),0,.7,-.45,1,1,1.2)}
+ pacG=new THREE.Group();pacG.position.set(0,2.35,.3);pacG.rotation.set(-.7,0,.12);pacG.scale.setScalar(1.2);hd.add(pacG);
+ {const pm=mat(0xff9ec7,{shininess:100,specular:0xffffff}),bl=mat(0x7fd6ff,{shininess:100,specular:0xffffff}),sp=new THREE.Shape();
+  sp.moveTo(0,.5);sp.bezierCurveTo(.5,1.05,1.5,.95,1.5,.3);sp.bezierCurveTo(1.5,-.4,.8,-.8,0,-.55);sp.bezierCurveTo(-.8,-.8,-1.5,-.4,-1.5,.3);sp.bezierCurveTo(-1.5,.95,-.5,1.05,0,.5);
+  for(const s of[-1,1]){const ho=new THREE.Path();ho.absellipse(s*.78,.25,.24,.17,0,Math.PI*2,false);sp.holes.push(ho)}
+  const sg=new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:.14,bevelEnabled:true,bevelThickness:.07,bevelSize:.07,bevelSegments:4,curveSegments:24}),pm);sg.position.set(0,.55,0);pacG.add(sg);
+  const rg=new THREE.Mesh(new THREE.TorusGeometry(.42,.11,16,32),bl);rg.position.set(0,.55,.6);pacG.add(rg);
+  B(pacG,.2,mat(0xffe0a3,{shininess:80}),0,.55,.32,1,1,.8);B(pacG,.45,mat(0xffe0a3),0,.55,-.45,1,1,1.3)}
  pacG.visible=false;
- bibG=new THREE.Group();cat.add(bibG);
- {const bm=mat(BIB[kind],{shininess:10}),pk=mat(0xff8fb4),bb=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),bm);bb.scale.set(1.5,1.55,.2);bb.position.set(0,-1,1.95);bibG.add(bb);
-  for(let k=0;k<11;k++){const a=Math.PI*(1+k/10);B(bibG,.16,bm,Math.cos(a)*1.5,-1+Math.sin(a)*1.55,1.95)}
-  B(bibG,.34,pk,0,-1.15,2.15,1.2,.9,.3);[-.5,-.17,.17,.5].forEach(x=>B(bibG,.13,pk,x,Math.abs(x)<.3?-.62:-.8,2.15,1,1,.4));
-  for(const s of[-1,1])B(bibG,.28,pk,s*.3,.1,1.9,1,.8,.5);B(bibG,.15,pk,0,.1,2.0)}
+ bibG=new THREE.Group();bibG.position.set(0,-.9,1.82);bibG.rotation.x=-.2;cat.add(bibG);
+ {const bm=mat(BIB[kind],{shininess:10}),pk=mat(0xff8fb4),bs=new THREE.Shape();
+  bs.moveTo(-.85,1.6);bs.bezierCurveTo(-1.6,1.2,-1.65,-.3,-1.3,-1.1);
+  for(let k=0;k<5;k++){const x0=-1.3+k*.52;bs.quadraticCurveTo(x0+.26,-1.65,x0+.52,-1.1)}
+  bs.bezierCurveTo(1.65,-.3,1.6,1.2,.85,1.6);bs.quadraticCurveTo(0,.7,-.85,1.6);
+  const bg=new THREE.ExtrudeGeometry(bs,{depth:.12,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:3,curveSegments:24}),ps=bg.attributes.position;
+  for(let k=0;k<ps.count;k++){const x=ps.getX(k);ps.setZ(k,ps.getZ(k)-.07*x*x)}bg.computeVertexNormals();bibG.add(new THREE.Mesh(bg,bm));
+  const z=.17;B(bibG,.34,pk,0,-.15,z,1.2,.9,.3);[-.5,-.17,.17,.5].forEach(x=>B(bibG,.13,pk,x,Math.abs(x)<.3?.38:.2,z-.07*x*x,1,1,.4));
+  for(const s of[-1,1]){B(bibG,.3,pk,s*.34,.8,z+.05,1.1,.8,.5);for(const q of[.7,1.1])B(bibG,.07,mat(0xffffff),s*q,-.85+Math.abs(q-.9)*.3,z-.07*q*q)}B(bibG,.17,pk,0,.8,z+.1)}
  bibG.visible=false;
  if(st){const sh=hx(st);decal(hd,paint(128,64,g=>{g.strokeStyle=sh;g.lineCap='round';g.lineWidth=10;g.globalAlpha=.85;for(const x of[34,64,94]){g.beginPath();g.moveTo(x,10);g.lineTo(x,x===64?46:36);g.stroke()}}),[0,.85,.5],3.105,2.565,2.43,1.9,.95)}
  if(kind==='三花貓'){B(hd,1,furM(0xeba55c),-1.5,.9,1.4,1.15,.85,.5);B(hd,1,furM(0x2d2a2e),1.6,1.1,1.3,1,.8,.5);B(cat,1.4,furM(0xeba55c),2,-1.5,.9,1,1.2,.7);B(cat,1.2,furM(0x2d2a2e),-2.3,-2.5,.9,1,1.2,.6)}
