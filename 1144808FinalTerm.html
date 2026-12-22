@@ -34,9 +34,13 @@ function play(b,i,c){if(b[i])return null;const d=b.slice();d[i]=c;let cap=0;for(
 function isEye(b,i,c){return nb(i).every(n=>b[n]===c)&&nb(i).every(n=>group(b,n).lib.size>1)}
 function regions(b){const seen=new Set(),out=[];for(let i=0;i<81;i++){if(b[i]||seen.has(i))continue;const s=[i],edge=new Set();seen.add(i);for(let k=0;k<s.length;k++)for(const n of nb(s[k])){if(b[n])edge.add(b[n]);else if(!seen.has(n)){seen.add(n);s.push(n)}}out.push({s,owner:edge.size===1?[...edge][0]:0})}return out}
 function area(b){let v=[0,0,0];b.forEach(c=>v[c]++);regions(b).forEach(r=>v[r.owner]+=r.s.length);return v}
-function playout(b,c){let passes=0;for(let m=0;m<130&&passes<2;m++){const e=[];for(let i=0;i<81;i++)if(!b[i])e.push(i);let done=false;while(e.length){const k=Math.random()*e.length|0,i=e[k];e[k]=e[e.length-1];e.pop();if(isEye(b,i,c))continue;const r=play(b,i,c);if(r){b=r.b;done=true;break}}passes=done?0:passes+1;c=3-c}return b}
+function playout(b,c){let passes=0,last=-1;for(let m=0;m<130&&passes<2;m++){let done=false;
+ if(last>=0&&Math.random()<.7)for(const n of nb(last)){if(!b[n])continue;const g=group(b,n);if(g.lib.size===1){const i=[...g.lib][0];if(!isEye(b,i,c)){const r=play(b,i,c);if(r){b=r.b;last=i;done=true;break}}}}
+ if(!done){const e=[];for(let i=0;i<81;i++)if(!b[i])e.push(i);while(e.length){const k=Math.random()*e.length|0,i=e[k];e[k]=e[e.length-1];e.pop();if(isEye(b,i,c))continue;const r=play(b,i,c);if(r){b=r.b;last=i;done=true;break}}}
+ passes=done?0:passes+1;c=3-c}return b}
+function gen(b,c){const o=[];for(let i=0;i<81;i++){const r=play(b,i,c);if(!r||isEye(b,i,c))continue;const x=i%9,y=i/9|0;o.push({i,b:r.b,h:r.cap*.3+(x>0&&x<8&&y>0&&y<8?.1:0)+Math.random()*.2})}return o.sort((p,q)=>p.h-q.h)}
 /* ===== 貓皇 AI：蒙地卡羅模擬 ===== */
-function think({b,seen,hard,passed}){
+function think({b,seen,hard,passed,ms}){
  const open=new Set();regions(b).forEach(r=>{if(!r.owner||r.s.length>8)r.s.forEach(i=>open.add(i))});
  let cand=[];for(let i=0;i<81;i++){const r=play(b,i,2);if(!r||seen.includes(r.b.join(''))||isEye(b,i,2))continue;
   const own=group(r.b,i),save=nb(i).some(n=>b[n]===2&&group(b,n).lib.size===1),atari=nb(i).some(n=>r.b[n]===1&&group(r.b,n).lib.size===1);
@@ -45,11 +49,14 @@ function think({b,seen,hard,passed}){
   cand.push({i,b:r.b,h,w:0,n:0})}
  const a=area(b);if(!cand.length||(passed&&a[2]+KOMI>a[1]&&!regions(b).some(r=>!r.owner)))return -1;
  if(!hard){cand.forEach(m=>m.v=m.h+Math.random()*.3);return cand.sort((p,q)=>q.v-p.v)[0].i}
- const end=Date.now()+2500;let total=0;
- while(Date.now()<end){let best,bv=-1e9;for(const m of cand){const v=m.n?m.w/m.n+.5*Math.sqrt(Math.log(total+1)/m.n)+m.h/(1+m.n/50):10+m.h;if(v>bv){bv=v;best=m}}
-  const s=area(playout(best.b,1));best.n++;total++;if(s[2]+KOMI>s[1])best.w++}
- return cand.sort((p,q)=>q.n-p.n)[0].i}
-const src=[nb,group,play,isEye,regions,area,playout,think].join('\n')+'\nconst KOMI=6.5;onmessage=e=>postMessage(think(e.data))';
+ const end=Date.now()+(ms||2500),root={b,c:2,kids:[],un:cand.slice().sort((p,q)=>p.h-q.h),n:0,w:0};
+ while(Date.now()<end)for(let k=0;k<20;k++){let nd=root;
+  for(;;){if(nd.un===null)nd.un=gen(nd.b,nd.c);
+   if(nd.un.length){const m=nd.un.pop();const ch={b:m.b,c:3-nd.c,mv:m.i,par:nd,un:null,kids:[],n:0,w:0};nd.kids.push(ch);nd=ch;break}
+   if(!nd.kids.length)break;let best,bv=-1;for(const ch of nd.kids){const v=ch.w/ch.n+.6*Math.sqrt(Math.log(nd.n+1)/ch.n);if(v>bv){bv=v;best=ch}}nd=best}
+  const s=area(playout(nd.b,nd.c)),bw=s[1]>s[2]+KOMI;for(let p=nd;p;p=p.par){p.n++;if(((3-p.c)===1)===bw)p.w++}}
+ return root.kids.length?root.kids.sort((p,q)=>q.n-p.n)[0].mv:-1}
+const src=[nb,group,play,isEye,regions,area,playout,gen,think].join('\n')+'\nconst KOMI=6.5;onmessage=e=>postMessage(think(e.data))';
 const workerURL=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
 /* ===== 聲音 ===== */
 let ac,muted=false,beat=0,timer,tense=false,master;
