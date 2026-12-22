@@ -42,7 +42,8 @@ h1{color:#ffb84d;margin:0 0 10px}
 <script>
 const $=id=>document.getElementById(id),N=9,KOMI=6.5;
 /* ===== 圍棋規則（AI Worker 共用） ===== */
-function nb(i){const x=i%9,y=i/9|0,a=[];if(x)a.push(i-1);if(x<8)a.push(i+1);if(y)a.push(i-9);if(y<8)a.push(i+9);return a}
+const NB=Array.from({length:81},(_,i)=>{const x=i%9,y=i/9|0,a=[];if(x)a.push(i-1);if(x<8)a.push(i+1);if(y)a.push(i-9);if(y<8)a.push(i+9);return a});
+function nb(i){return NB[i]}
 function group(b,i){const s=[i],seen=new Set(s),lib=new Set();for(let k=0;k<s.length;k++)for(const n of nb(s[k])){if(!b[n])lib.add(n);else if(b[n]===b[i]&&!seen.has(n)){seen.add(n);s.push(n)}}return{s,lib}}
 function play(b,i,c){if(b[i])return null;const d=b.slice();d[i]=c;let cap=0;for(const n of nb(i))if(d[n]===3-c){const g=group(d,n);if(!g.lib.size){g.s.forEach(p=>d[p]=0);cap+=g.s.length}}if(!group(d,i).lib.size)return null;return{b:d,cap}}
 function isEye(b,i,c){return nb(i).every(n=>b[n]===c)&&nb(i).every(n=>group(b,n).lib.size>1)}
@@ -50,27 +51,30 @@ function regions(b){const seen=new Set(),out=[];for(let i=0;i<81;i++){if(b[i]||s
 function area(b){let v=[0,0,0];b.forEach(c=>v[c]++);regions(b).forEach(r=>v[r.owner]+=r.s.length);return v}
 function playout(b,c){let passes=0,last=-1;for(let m=0;m<130&&passes<2;m++){let done=false;
  if(last>=0&&Math.random()<.7)for(const n of nb(last)){if(!b[n])continue;const g=group(b,n);if(g.lib.size===1){const i=[...g.lib][0];if(!isEye(b,i,c)){const r=play(b,i,c);if(r){b=r.b;last=i;done=true;break}}}}
- if(!done){const e=[];for(let i=0;i<81;i++)if(!b[i])e.push(i);while(e.length){const k=Math.random()*e.length|0,i=e[k];e[k]=e[e.length-1];e.pop();if(isEye(b,i,c))continue;const r=play(b,i,c);if(r){b=r.b;last=i;done=true;break}}}
+ if(!done){const e=[];for(let i=0;i<81;i++)if(!b[i])e.push(i);while(e.length){const k=Math.random()*e.length|0,i=e[k];e[k]=e[e.length-1];e.pop();if(isEye(b,i,c))continue;const r=play(b,i,c);if(!r)continue;if(!r.cap&&Math.random()<.85&&group(r.b,i).lib.size===1)continue;b=r.b;last=i;done=true;break}}
  passes=done?0:passes+1;c=3-c}return b}
-function gen(b,c){const o=[];for(let i=0;i<81;i++){const r=play(b,i,c);if(!r||isEye(b,i,c))continue;const x=i%9,y=i/9|0;o.push({i,b:r.b,h:r.cap*.3+(x>0&&x<8&&y>0&&y<8?.1:0)+Math.random()*.2})}return o.sort((p,q)=>p.h-q.h)}
+function hval(b,i,c,r){const g=group(r.b,i),x=i%9,y=i/9|0,ln=Math.min(x,y,8-x,8-y);let h=r.cap*.12,save=0,atari=false;
+ if(g.lib.size===1&&!r.cap)h-=.5;const sg=new Set();
+ for(const n of nb(i)){if(!b[n]||sg.has(n))continue;const q=group(b,n);q.s.forEach(p=>sg.add(p));
+  if(b[n]===c){if(q.lib.size===1&&g.lib.size>1){h+=.2;save=1}}
+  else if(r.b[n]&&group(r.b,n).lib.size===1){h+=.15;atari=true}else if(q.lib.size===2)h+=.03}
+ h+=ln===0?-.12:ln===1?-.03:.03;return{h,save,atari}}
+function gen(b,c){const o=[];for(let i=0;i<81;i++){const r=play(b,i,c);if(!r||isEye(b,i,c))continue;o.push({i,b:r.b,h:hval(b,i,c,r).h+Math.random()*.1})}return o.sort((p,q)=>p.h-q.h)}
 /* ===== 貓皇 AI：蒙地卡羅模擬 ===== */
 function think({b,seen,hard,passed,ms}){
  const open=new Set();regions(b).forEach(r=>{if(!r.owner||r.s.length>8)r.s.forEach(i=>open.add(i))});
  let cand=[];for(let i=0;i<81;i++){const r=play(b,i,2);if(!r||seen.includes(r.b.join(''))||isEye(b,i,2))continue;
-  const own=group(r.b,i),save=nb(i).some(n=>b[n]===2&&group(b,n).lib.size===1),atari=nb(i).some(n=>r.b[n]===1&&group(r.b,n).lib.size===1);
-  if(!open.has(i)&&!r.cap&&!save&&!atari)continue;
-  const x=i%9,y=i/9|0;let h=r.cap*.12+(save&&own.lib.size>1?.15:0)+(atari?.04:0)-(own.lib.size===1&&!r.cap?.3:0)+(x>1&&x<7&&y>1&&y<7?.03:0);
-  cand.push({i,b:r.b,h,w:0,n:0})}
+  const hv=hval(b,i,2,r);if(!open.has(i)&&!r.cap&&!hv.save&&!hv.atari)continue;cand.push({i,b:r.b,h:hv.h})}
  const a=area(b);if(!cand.length||(passed&&a[2]+KOMI>a[1]&&!regions(b).some(r=>!r.owner)))return -1;
- if(!hard){cand.forEach(m=>m.v=m.h+Math.random()*.3);return cand.sort((p,q)=>q.v-p.v)[0].i}
- const end=Date.now()+(ms||2500),root={b,c:2,kids:[],un:cand.slice().sort((p,q)=>p.h-q.h),n:0,w:0};
+ if(!hard){cand.forEach(m=>m.v=Math.min(m.h,.15)+Math.random()*.3);return cand.sort((p,q)=>q.v-p.v)[0].i}
+ const end=Date.now()+(ms||3000),root={b,c:2,kids:[],un:cand.slice().sort((p,q)=>p.h-q.h),n:0,w:0};
  while(Date.now()<end)for(let k=0;k<20;k++){let nd=root;
   for(;;){if(nd.un===null)nd.un=gen(nd.b,nd.c);
-   if(nd.un.length){const m=nd.un.pop();const ch={b:m.b,c:3-nd.c,mv:m.i,par:nd,un:null,kids:[],n:0,w:0};nd.kids.push(ch);nd=ch;break}
-   if(!nd.kids.length)break;let best,bv=-1;for(const ch of nd.kids){const v=ch.w/ch.n+.6*Math.sqrt(Math.log(nd.n+1)/ch.n);if(v>bv){bv=v;best=ch}}nd=best}
+   if(nd.un.length&&nd.kids.length<2+Math.floor(Math.sqrt(nd.n)*1.5)){const m=nd.un.pop();const ch={b:m.b,c:3-nd.c,mv:m.i,h:m.h,par:nd,un:null,kids:[],n:0,w:0};nd.kids.push(ch);nd=ch;break}
+   if(!nd.kids.length)break;let best,bv=-1;for(const ch of nd.kids){const v=ch.w/ch.n+.45*Math.sqrt(Math.log(nd.n+1)/ch.n)+ch.h/(ch.n+1);if(v>bv){bv=v;best=ch}}nd=best}
   const s=area(playout(nd.b,nd.c)),bw=s[1]>s[2]+KOMI;for(let p=nd;p;p=p.par){p.n++;if(((3-p.c)===1)===bw)p.w++}}
  return root.kids.length?root.kids.sort((p,q)=>q.n-p.n)[0].mv:-1}
-const src=[nb,group,play,isEye,regions,area,playout,gen,think].join('\n')+'\nconst KOMI=6.5;onmessage=e=>postMessage(think(e.data))';
+const src='const NB='+JSON.stringify(NB)+';\n'+[nb,group,play,isEye,regions,area,playout,hval,gen,think].join('\n')+'\nconst KOMI=6.5;onmessage=e=>postMessage(think(e.data))';
 const workerURL=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
 /* ===== 聲音 ===== */
 let bus=null,bgm,ac,muted=false,beat=0,timer,tense=false,master;
