@@ -15,14 +15,28 @@ meter{width:180px}
 #modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#160f33dd}
 #box{max-width:520px;max-height:90vh;overflow:auto;text-align:center;padding:20px}
 h1{color:#ffb84d;margin:0 0 10px}
+#love{color:#ff8fb4;font-size:20px;text-shadow:0 0 6px #000}
+#fish{position:fixed;font-size:54px;display:none;z-index:5;cursor:grab;touch-action:none;user-select:none;filter:drop-shadow(0 0 10px #9fe8ff)}
+.pop{position:fixed;font-size:28px;pointer-events:none;color:#ff6f91;z-index:6;animation:up 1.6s ease-out forwards}
+@keyframes up{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-120px) scale(1.4)}}
+#cg{position:fixed;inset:0;display:none;background:#000;opacity:0;transition:opacity 1s;z-index:20;overflow:hidden;cursor:pointer}#cg.on{opacity:1}
+#cgbg{position:absolute;inset:0;background:center/cover no-repeat;animation:zoom 14s ease-out forwards}
+#cgbg.ph{display:flex;align-items:center;justify-content:center;font-size:24px;white-space:pre;text-align:center;background:linear-gradient(135deg,#2b1f5c,#ff6f91)}
+@keyframes zoom{to{transform:scale(1.12)}}
+.hrt{position:absolute;bottom:-50px;pointer-events:none;color:rgba(255,150,190,.5);animation:rise linear forwards}
+@keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-115vh) scale(1.2) rotate(20deg);opacity:0}}
+.spk{position:absolute;pointer-events:none;color:rgba(255,245,200,.8);animation:tw 1.8s ease-in-out forwards}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1.2)}}
+#cap{position:absolute;left:5%;right:5%;bottom:6%;background:#160f33cc;border:2px solid #ffb84d;border-radius:18px;padding:12px 18px;font-size:20px;min-height:3.4em}
 </style>
 </head>
 <body>
-<div id="hud"><div id="info"></div><div>貓奴化指數 <meter id="idx" min="0" max="100" value="50"></meter> <span id="pct"></span></div><div id="say"></div></div>
+<div id="hud"><div id="info"></div><div>貓奴化指數 <meter id="idx" min="0" max="100" value="50"></meter> <span id="pct"></span></div><div id="love"></div><div id="say"></div></div>
 <div id="bar">
 <div>回放 <input id="rp" type="range" min="0" value="0" aria-label="歷史棋步"> <span id="rpt"></span></div>
 <button id="pass">虛手</button><button id="undo">悔棋</button><button id="again">重來</button><button id="resign">認輸</button><button id="score" hidden>確認死子並計分</button><button id="resume" hidden>有爭議，繼續下</button><button id="num">手順</button><button id="top">俯視</button><button id="mute">靜音</button><button id="help">規則</button><button id="quit">退出遊戲</button>
 </div>
+<div id="fish">🐟</div><div id="cg"></div>
 <div id="modal"><div id="box"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -67,9 +81,9 @@ function startAudio(){if(!ac){ac=new (window.AudioContext||window.webkitAudioCon
 /* ===== 3D 場景 ===== */
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
 const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.1,500);
-S.add(new THREE.HemisphereLight(0xfff0dd,0x403080,1));const sun=new THREE.DirectionalLight(0xffffff,.5);sun.position.set(5,10,7);S.add(sun);
+S.add(new THREE.HemisphereLight(0xfff0dd,0x403080,.65));const sun=new THREE.DirectionalLight(0xffffff,.35);sun.position.set(5,10,7);S.add(sun);
 const mat=(c,o={})=>new THREE.MeshPhongMaterial({color:c,shininess:25,specular:0x222222,...o});
-const rim1=new THREE.DirectionalLight(0xff9ed2,.6);rim1.position.set(-6,4,-8);const rim2=new THREE.DirectionalLight(0x7fe8ff,.5);rim2.position.set(8,3,-6);S.add(rim1,rim2);
+const rim1=new THREE.DirectionalLight(0xff9ed2,.4);rim1.position.set(-6,4,-8);const rim2=new THREE.DirectionalLight(0x7fe8ff,.35);rim2.position.set(8,3,-6);S.add(rim1,rim2);
 function ball(p,r,c,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);p.add(m);return m}
 function cone(p,r,h,c,x,y,z){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,16),mat(c));m.position.set(x,y,z);p.add(m);return m}
 const rndDir=()=>new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
@@ -101,25 +115,42 @@ const air=new THREE.Sprite(new THREE.SpriteMaterial({map:glow('rgba(110,200,255,
 const stamp=new THREE.Sprite(new THREE.SpriteMaterial({map:paint(64,64,g=>{g.fillStyle='#ff5f9e';[[32,42,14],[13,27,7],[25,14,7],[41,14,7],[52,27,7]].forEach(([x,y,r])=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()})}),depthTest:false}));stamp.position.copy(earth.position);stamp.visible=false;S.add(stamp);
 const ears=[];for(let i=0;i<14;i++){const g=new THREE.Group(),v=rndDir();for(const s of[-1,1]){cone(g,.36,.7,0xffd29a,s*.38,.15,0);cone(g,.2,.45,0xff8fb4,s*.38,.12,.15);ball(g,.34,0xffd29a,s*.38,-.15,0,1,.6,1)}g.position.copy(v).multiplyScalar(2.7);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);earth.add(g);ears.push(g)}
 /* ===== 貓皇 ===== */
-const CATS={橘貓:[0xf29a3a,0xfff0d0,'本喵餓了，快點輸。'],黑貓:[0x25222b,0x3b3745,'你的下一步，本喵早看穿了。'],白貓:[0xf6f3ee,0xffffff,'能與本喵對弈是你的榮幸。'],三花貓:[0xf6f3ee,0xfff6ea,'哼，才不是想陪你玩呢。'],賓士貓:[0x22222a,0xffffff,'請賜教，未來的鏟屎官。']};
+const CATS={橘貓:[0xeba55c,0xfff0d0,'本喵餓了，快點輸。'],黑貓:[0x25222b,0x3b3745,'你的下一步，本喵早看穿了。'],白貓:[0xf6f3ee,0xffffff,'能與本喵對弈是你的榮幸。'],三花貓:[0xf6f3ee,0xfff6ea,'哼，才不是想陪你玩呢。'],賓士貓:[0x22222a,0xffffff,'請賜教，未來的鏟屎官。']};
 let cat,tail,eyes=[],kind='橘貓',mood={t:0,type:''};
 let paws=[],held,head,px=0,py=0;addEventListener('pointermove',e=>{px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1});
 function setPaw(p,v){p.g.position.copy(v);const a=new THREE.Vector3(p.s*2.2,-.6,0),d=v.clone().sub(a);p.arm.position.copy(a).addScaledVector(d,.5);p.arm.scale.y=d.length();p.arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
-function makeCat(){if(cat)S.remove(cat);cat=new THREE.Group();eyes=[];const[c,w]=CATS[kind];
- ball(cat,3.6,c,0,-2.3,-1,1,1.12,.85);ball(cat,2.3,c,0,.2,-.3,1,.9,.8);ball(cat,1.9,w,0,-1.6,1.1,.95,1.35,.55);for(const s of[-1,1])ball(cat,1.7,c,s*2.7,-3.7,.6,1,.9,1);
- const h=new THREE.Group();head=h;h.position.set(0,3,0);cat.add(h);ball(h,2.7,c,0,0,0,1.15,.95,.9);
- for(const s of[-1,1]){const e=cone(h,1,2,c,s*1.9,2.5,0);e.rotation.z=-s*.35;cone(h,.55,1.2,0xff9bb0,s*1.85,2.35,.55).rotation.z=-s*.35;
-  const eye=new THREE.Group();eye.position.set(s*1.05,.4,2.25);h.add(eye);ball(eye,.55,0xffe14d,0,0,0,1,1,.5);ball(eye,.4,0x111111,0,0,.2,.35,1.1,.4);eyes.push(eye);
-  ball(h,.75,w,s*.45,-.7,2.3,1,.75,.6);ball(h,.4,0xff8fae,s*1.9,-.45,2.1,1,.6,.4);
-  for(const k of[-.2,.2]){const q=new THREE.Mesh(new THREE.BoxGeometry(2,.04,.04),mat(0xffffff));q.position.set(s*2.2,-.7+k,2.6);q.rotation.z=s*k;h.add(q)}}
- ball(h,.22,0xff6f91,0,-.35,2.85);
- if(kind==='三花貓'){ball(h,1.3,0xf29a3a,-1.5,1,1.2,1,1,.9);ball(h,1.2,0x2d2a2e,1.6,1.2,1);ball(cat,1.7,0xf29a3a,2.2,-1,0);ball(cat,1.4,0x2d2a2e,-2.3,-2,.6)}
- ball(h,.3,0xb5446a,0,-1.25,2.45,1.3,.6,.5);
- const gold=0xffd23f;const rim=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.45,20),mat(gold,{emissive:0x664400}));rim.position.y=2.75;h.add(rim);for(let k=0;k<5;k++){const a=k*1.256;cone(h,.28,.75,gold,Math.sin(a)*.85,3.3,Math.cos(a)*.85);ball(h,.13,0xff4f8b,Math.sin(a)*.85,3.75,Math.cos(a)*.85)}
- const cape=cone(cat,4.6,6.4,0x9b2c6f,0,-1.6,-2.4);cape.scale.z=.4;
- paws=[-1,1].map(s=>{const g=new THREE.Group();ball(g,1,w,0,0,0,1,.65,1.15);for(const k of[-.5,0,.5])ball(g,.34,w,k,-.05,1.05);cat.add(g);const arm=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,1,16),mat(c));cat.add(arm);const p={g,arm,s,rest:new THREE.Vector3(s*4.6,-.2,3)};setPaw(p,p.rest);return p});
+const STR={橘貓:0xc2703a,黑貓:0,白貓:0,三花貓:0,賓士貓:0};
+let tailMesh,tailTip;
+const hx=c=>'#'+c.toString(16).padStart(6,'0');
+const furM=(c,map)=>{const o={color:c,roughness:.92,metalness:0,sheen:new THREE.Color(0x5a3a28)};if(map)o.map=map;return new THREE.MeshPhysicalMaterial(o)};
+function decal(parent,map,dir,rx,ry,rz,w,hh,rot=0){const d=new THREE.Vector3(...dir).normalize(),n=new THREE.Vector3(d.x/rx,d.y/ry,d.z/rz).normalize(),g=new THREE.Group();
+ g.position.set(d.x*rx,d.y*ry,d.z*rz).addScaledVector(n,.03);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),n);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.rotation.z=rot;g.add(m);parent.add(g);return g}
+function flat(parent,map,x,y,z,w,hh){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));m.position.set(x,y,z);parent.add(m)}
+function updateTail(t){const P=[[0,0,0],[1.8,.2,-.3],[3.2,1.6,-.2],[3.4,3.3,0],[2.4,4.6,.1],[1.3,4.4,.2]].map(([x,y,z],i)=>new THREE.Vector3(x+Math.sin(t*1.6+i*.8)*.1*i,y,z));
+ const cv=new THREE.CatmullRomCurve3(P),T=28,R=8,g=new THREE.TubeGeometry(cv,T,.62,R,false),pos=g.attributes.position;
+ for(let k=0;k<pos.count;k++){const u=Math.floor(k/(R+1))/T,o=cv.getPointAt(Math.min(1,u)),f=1.05-.62*Math.pow(u,1.3)-(u>.93?(u-.93)*3:0);pos.setXYZ(k,o.x+(pos.getX(k)-o.x)*f,o.y+(pos.getY(k)-o.y)*f,o.z+(pos.getZ(k)-o.z)*f)}
+ g.computeVertexNormals();tailMesh.geometry.dispose();tailMesh.geometry=g;tailTip.position.copy(cv.getPointAt(1))}
+function makeCat(){if(cat)S.remove(cat);cat=new THREE.Group();eyes=[];const[c,w]=CATS[kind],st=STR[kind],ch=hx(c);
+ const F=furM(c),W=furM(w),PK=furM(0xf5a0b5);
+ const B=(p,r,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,32,20),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);return o};
+ B(cat,3,F,0,-2.6,-.6,1,1.1,.85);B(cat,2,F,0,-.3,-.3,1,.9,.8);B(cat,1.7,W,0,-1.9,1.1,.95,1.3,.5);for(const s of[-1,1])B(cat,1.6,F,s*2.6,-3.8,.5,1,.9,1);
+ const hd=new THREE.Group();head=hd;hd.position.set(0,2.9,.2);cat.add(hd);
+ B(hd,2.7,F,0,0,0,1.15,.95,.9);
+ for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.ConeGeometry(1,2,16),F);e.position.set(s*1.9,2.5,0);e.rotation.z=-s*.35;hd.add(e);const n=new THREE.Mesh(new THREE.ConeGeometry(.55,1.2,16),PK);n.position.set(s*1.85,2.35,.55);n.rotation.z=-s*.35;hd.add(n);
+  const eye=new THREE.Group();eye.position.set(s*1.05,.4,2.25);hd.add(eye);B(eye,.55,mat(0xffe14d),0,0,0,1,1,.5);B(eye,.4,mat(0x111111),0,0,.2,.35,1.1,.4);eyes.push(eye);
+  B(hd,.75,W,s*.45,-.7,2.3,1,.75,.6);B(hd,.4,mat(0xff8fae),s*1.9,-.45,2.1,1,.6,.4);
+  for(const k of[-.2,.2]){const q=new THREE.Mesh(new THREE.BoxGeometry(2,.04,.04),mat(0xffffff));q.position.set(s*2.2,-.7+k,2.6);q.rotation.z=s*k;hd.add(q)}}
+ B(hd,.22,mat(0xff6f91),0,-.35,2.85);B(hd,.3,mat(0xb5446a),0,-1.25,2.45,1.3,.6,.5);
+ const gold=mat(0xffd23f,{emissive:0x664400}),rim=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.45,20),gold);rim.position.y=2.75;hd.add(rim);
+ for(let k=0;k<5;k++){const a=k*1.256,q=new THREE.Mesh(new THREE.ConeGeometry(.28,.75,16),gold);q.position.set(Math.sin(a)*.85,3.3,Math.cos(a)*.85);hd.add(q);B(hd,.13,mat(0xff4f8b),Math.sin(a)*.85,3.75,Math.cos(a)*.85)}
+ if(st){const sh=hx(st);decal(hd,paint(128,64,g=>{g.strokeStyle=sh;g.lineCap='round';g.lineWidth=10;g.globalAlpha=.85;for(const x of[34,64,94]){g.beginPath();g.moveTo(x,10);g.lineTo(x,x===64?46:36);g.stroke()}}),[0,.85,.5],3.105,2.565,2.43,1.9,.95)}
+ if(kind==='三花貓'){B(hd,1,furM(0xeba55c),-1.5,.9,1.4,1.15,.85,.5);B(hd,1,furM(0x2d2a2e),1.6,1.1,1.3,1,.8,.5);B(cat,1.4,furM(0xeba55c),2,-1.5,.9,1,1.2,.7);B(cat,1.2,furM(0x2d2a2e),-2.3,-2.5,.9,1,1.2,.6)}
+ paws=[-1,1].map(s=>{const g=new THREE.Group();B(g,1,W,0,0,0,1,.75,1.2);for(const k of[-.5,0,.5])B(g,.38,W,k,-.05,1.0);cat.add(g);const arm=new THREE.Mesh(new THREE.CylinderGeometry(.65,.8,1,16),F);cat.add(arm);const p={g,arm,s,rest:new THREE.Vector3(s*3.2,-1.6,3.6)};setPaw(p,p.rest);return p});
  held=ball(paws[1].g,.43,0xfff6ea,0,-.6,.3,1,.55,1);held.visible=false;
- tail=new THREE.Group();tail.position.set(3,-3,-1);for(let i=1;i<9;i++)ball(tail,.6,c,i*.35,i*.6,0);cat.add(tail);cat.position.set(0,1.5,-9);S.add(cat)}
+ const tT=paint(256,16,g=>{g.fillStyle=ch;g.fillRect(0,0,256,16);if(st){g.fillStyle=hx(st);for(let x=20;x<256;x+=32)g.fillRect(x,0,12,16)}});
+ tail=new THREE.Group();tail.position.set(2.2,-4,-1.2);cat.add(tail);tailMesh=new THREE.Mesh(new THREE.BufferGeometry(),furM(0xffffff,tT));tail.add(tailMesh);tailTip=B(tail,.17,F,0,0,0);updateTail(0);
+ cat.position.set(0,1.5,-9);S.add(cat)}
 /* ===== 棋子 ===== */
 let token=0,tweens=[],drop=null,shake=0,marks={},born=0;
 const tween=(d,f,done)=>tweens.push({d,f,done,t:0,k:token});
@@ -148,7 +179,7 @@ function refresh(){const s=cur();$('rp').max=H.length-1;$('rp').value=H.length-1
  $('info').textContent=`${kind}｜提子：你 ${s.cb}、貓皇 ${s.cw}｜`+(mode==='mark'?'點棋子標記死子':mode==='over'?'對局結束':s.turn===1?'輪到你（黑）':'貓皇思考中…');
  $('score').hidden=$('resume').hidden=mode!=='mark';draw()}
 function stopAI(){token++;drop=null;if(paws[1]){held.visible=false;setPaw(paws[1],paws[1].rest)}if(worker)worker.terminate();worker=null}
-function newGame(){stopAI();dead.clear();H=[{b:Array(81).fill(0),turn:1,cb:0,cw:0,move:-1,passes:0}];mode='play';tense=false;say(CATS[kind][2]);born=0;stamp.visible=false;$('modal').style.display='none';refresh();resetIdle()}
+function newGame(){cgOff();love=0;cgDone=false;updateLove();stopAI();dead.clear();H=[{b:Array(81).fill(0),turn:1,cb:0,cw:0,move:-1,passes:0}];mode='play';tense=false;say(CATS[kind][2]);born=0;stamp.visible=false;$('modal').style.display='none';refresh();resetIdle()}
 function resetIdle(){clearTimeout(idle);idle=setTimeout(()=>{if(mode==='play'&&cur().turn===1){say('哈～欠……人類你睡著了嗎？');mood={t:2,type:'yawn'}}},20000)}
 function move(i){const s=cur(),c=s.turn;let n={...s,turn:3-c,move:i,passes:0};
  if(i<0){n.passes=s.passes+1;say(c===1?'虛手？你沒招了吧。':'本喵虛手。你也虛手就結算。')}
@@ -172,7 +203,7 @@ function finish(win,detail){stopAI();mode='over';tense=false;refresh();mood={t:9
  say(win?'喵嗚～再陪本喵下一盤嘛～ 喵喵！':'全人類，開罐頭吧！');
  setTimeout(()=>{if(mode==='over')ask(win?'你贏了！貓皇撒嬌中 🐾':'地球淪陷，全人類成為貓奴 🐾',detail,[['再來一局',newGame],['查看棋譜',()=>{}],['退出遊戲',menu]])},1500)}
 function ask(title,text,btns){const box=$('box');box.innerHTML=`<h1>${title}</h1><p>${text}</p>`;btns.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('modal').style.display='none';f()};box.append(b)});$('modal').style.display='flex'}
-function menu(){stopAI();clearTimeout(timer);clearTimeout(idle);mode='menu';ask('貓皇降臨：地球貓奴保衛戰','巨大貓皇要用九路圍棋把人類變成貓奴！',[['開始遊戲',()=>{startAudio();pickCat()}]])}
+function menu(){cgOff();stopAI();clearTimeout(timer);clearTimeout(idle);mode='menu';ask('貓皇降臨：地球貓奴保衛戰','巨大貓皇要用九路圍棋把人類變成貓奴！',[['開始遊戲',()=>{startAudio();pickCat()}]])}
 function pickCat(){ask('選擇貓皇花色','',Object.keys(CATS).map(k=>[k,()=>{kind=k;makeCat();meow();ask('選擇難度','你執黑先行。',[['挑戰貓皇',()=>{hard=true;newGame()}],['幼貓試玩',()=>{hard=false;newGame()}]])}]))}
 /* ===== 操作 ===== */
 const live=()=>+$('rp').value===H.length-1;
@@ -198,18 +229,52 @@ cv.onpointermove=e=>{if(!down){hover(e);return}yaw=Math.max(-.7,Math.min(.7,yaw-
 cv.onpointerup=e=>{const d=down;down=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||!live())return;
  const i=cell(e);if(i<0)return;ghost.visible=false;
  if(mode==='play'&&cur().turn===1)move(i);else if(mode==='mark'&&cur().b[i]){const off=dead.has(i);group(cur().b,i).s.forEach(k=>off?dead.delete(k):dead.add(k));draw()}};
+/* ===== 魚、好感度、CG ===== */
+let love=0,cgDone=false,cgOn=false,cgT={},fish={p:-1,y:.2,dir:1,next:5,dur:8,drag:false};
+const fe=$('fish'),CGN={橘貓:'orange',黑貓:'black',白貓:'white',三花貓:'calico',賓士貓:'tuxedo'};
+const LINES={橘貓:'才、才不是因為魚好吃……喵喵喵，這次本喵就特別摸你一下！',黑貓:'哼，你這個人類，竟然讓本喵的心跳亂了……喵喵喵，不准告訴別人。',白貓:'本喵向來高貴冷豔……可是你的魚，喵喵喵，意外地讓人安心。',三花貓:'別誤會，本喵只是剛好心情好……喵喵喵，下次還要喔。',賓士貓:'承蒙款待，今日起准許你稱呼本喵為貓皇陛下……喵喵喵。'};
+const pick=a=>a[Math.random()*a.length|0];
+function updateLove(){$('love').textContent='好感度 '+'♥'.repeat(love)+'♡'.repeat(5-love)}
+function fishTick(t,dt){const ok=mode==='play'&&!cgOn&&H.slice(1).filter(s=>s.turn===2).length>=5;
+ if(!ok){if(!fish.drag){fe.style.display='none';fish.p=-1}return}
+ if(fish.drag)return;
+ if(fish.p<0){fish.next-=dt;if(fish.next>0){fe.style.display='none';return}fish.p=0;fish.y=.12+Math.random()*.25;fish.dir=Math.random()<.5?1:-1;fe.style.display='block'}
+ else{fish.p+=dt/fish.dur;if(fish.p>=1){fish.p=-1;fish.next=5;fe.style.display='none';return}}
+ const q=fish.dir>0?fish.p:1-fish.p;fe.style.left=(q*(innerWidth+120)-60)+'px';fe.style.top=(fish.y*innerHeight+Math.sin(t*2)*18)+'px';fe.style.transform=`translate(-50%,-50%) scaleX(${fish.dir>0?-1:1})`}
+fe.onpointerdown=e=>{fish.drag=true;fe.setPointerCapture(e.pointerId);fe.style.transform='translate(-50%,-50%) scale(1.3)';e.preventDefault()};
+fe.onpointermove=e=>{if(fish.drag){fe.style.left=e.clientX+'px';fe.style.top=e.clientY+'px'}};
+fe.onpointerup=e=>{if(!fish.drag)return;fish.drag=false;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);if(ray.intersectObject(cat,true).length)feed()};
+function popHearts(){const v=new THREE.Vector3(0,4.5,-8.6).project(cam),x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight;for(let k=0;k<8;k++){const s=document.createElement('span');s.className='pop';s.textContent='♥';s.style.left=x+(Math.random()-.5)*140+'px';s.style.top=y+(Math.random()-.5)*60+'px';s.style.animationDelay=k*.08+'s';document.body.append(s);setTimeout(()=>s.remove&&s.remove(),2400)}}
+function feed(){if(mode!=='play'||cur().turn!==1){say(pick(['喵！先等我下完這棋','喵！先等我思考一下']));mood={t:1.5,type:'wag'};return}
+ love=Math.min(5,love+1);fish.p=-1;fish.next=5;fe.style.display='none';mood={t:1.4,type:'chew'};popHearts();tone(880,.3,'sine',.1,1320);updateLove();
+ say(pick(['哼……魚還不錯。但吃了也不會放水喵。','本喵收下了。下一手可不會手下留情喵！','別以為討好本喵就能贏，人類。']));
+ if(love>=5&&!cgDone){cgDone=true;setTimeout(()=>say('……人類，過來一點。'),1200);setTimeout(startCG,2600)}}
+function startCG(){if(mode!=='play'||cur().turn!==1){setTimeout(startCG,800);return}
+ mode='cg';cgOn=true;tense=false;const el=$('cg');el.innerHTML='';el.style.display='flex';requestAnimationFrame(()=>el.classList.add('on'));
+ const name=CGN[kind],bg=document.createElement('div');bg.id='cgbg';el.append(bg);
+ const a=new Image();a.onload=()=>bg.style.backgroundImage=`url(cg/${name}.jpg)`;
+ a.onerror=()=>{const b=new Image();b.onload=()=>bg.style.backgroundImage=`url(cg/${name}.png)`;b.onerror=()=>{bg.classList.add('ph');bg.textContent='💗 CG・'+kind+' 💗\n（請把圖片放在 cg/'+name+'.jpg）'};b.src=`cg/${name}.png`};a.src=`cg/${name}.jpg`;
+ const cap=document.createElement('div');cap.id='cap';el.append(cap);const text=LINES[kind];let i=0,done=false;
+ if(master)master.gain.value=muted?0:.45;
+ cgT.fx=setInterval(()=>{const s=document.createElement('span');const hrt=Math.random()<.7;s.className=hrt?'hrt':'spk';s.textContent=hrt?'♥':'✦';s.style.left=Math.random()*100+'%';s.style.fontSize=(14+Math.random()*34)+'px';if(hrt){s.style.animationDuration=4+Math.random()*4+'s'}else{s.style.top=Math.random()*80+'%'}el.append(s);setTimeout(()=>s.remove&&s.remove(),8500)},260);
+ cgT.bell=setInterval(()=>tone(pick([784,988,1175,1568]),1.4,'sine',.07),700);
+ const fin=ms=>{done=true;cgT.auto=setTimeout(()=>endCG(),ms)};
+ cgT.iv=setInterval(()=>{cap.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(cgT.iv);fin(4500)}},90);
+ el.onclick=()=>{if(!done){clearInterval(cgT.iv);cap.textContent=text;fin(3500)}else endCG()}}
+function cgOff(quiet){clearInterval(cgT.fx);clearInterval(cgT.bell);clearInterval(cgT.iv);clearTimeout(cgT.auto);if(!cgOn)return;cgOn=false;const el=$('cg');el.classList.remove('on');setTimeout(()=>{if(!cgOn)el.style.display='none'},1000);if(master)master.gain.value=muted?0:1}
+function endCG(){if(!cgOn)return;cgOff();if(mode==='cg')mode='play';say('……繼續下棋，別得意喵。');refresh()}
 function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 onresize=resize;resize();
 let last=0;
 function loop(ms){const t=ms/1000,dt=t-last;last=t;const d=Math.max(17,13/cam.aspect);
  cam.position.set(d*Math.sin(yaw)*Math.cos(pitch),d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch));cam.lookAt(0,pitch>1.4?0:1.5,pitch>1.4?0:-2);
- earth.rotation.y=t*.15;clouds.rotation.y=t*.05;const step=Math.min(dt,.05);
+ earth.rotation.y=t*.15;fishTick(t,Math.min(dt,.1));if(tailMesh)updateTail(t);clouds.rotation.y=t*.05;const step=Math.min(dt,.05);
  tweens.slice().forEach(w=>{w.t+=step;const q=Math.min(1,w.t/w.d),live_=w.k===undefined||w.k===token;if(live_)w.f(q);if(q>=1||!live_){tweens.splice(tweens.indexOf(w),1);if(live_&&w.done)w.done()}});
  if(drop&&marks[drop.i]){drop.t+=step;const q=Math.min(1,drop.t/.35);marks[drop.i].position.y=.15+4*(1-q*q);if(q>=1)drop=null}
  if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;shake-=step}
  stars.forEach((s,k)=>s.material.opacity=.65+.35*Math.sin(t*1.5+k*3));dust.rotation.y=t*.08;const u=(t%7)/1.2;meteor.visible=u<1;meteor.position.set(-30+45*u,22-10*u,-35);meteor.material.rotation=-.22;
  born=Math.min(1,born+step/1.6);if(cat)cat.position.y=1.5-9*(1-born)**2;
- if(cat){mood.t-=dt;const m=mood.t>0?mood.type:'';tail.rotation.z=Math.sin(t*(m==='wag'?9:2))*.3;cat.scale.setScalar(m==='puff'?1.15:1);cat.scale.y*=1+Math.sin(t*1.8)*.012;if(head){head.rotation.y+=(px*.35-head.rotation.y)*.08;head.rotation.x+=(py*.25-head.rotation.x)*.08}cat.rotation.z=m==='cute'?Math.sin(t*4)*.3:0;
+ if(cat){mood.t-=dt;const m=mood.t>0?mood.type:'';tail.rotation.z=Math.sin(t*(m==='wag'?9:2))*.3;cat.scale.setScalar(m==='puff'?1.15:1);cat.scale.y*=1+Math.sin(t*1.8)*.012;if(head){head.position.y=2.9+(m==='chew'?Math.abs(Math.sin(t*14))*.18:0);head.rotation.y+=(px*.35-head.rotation.y)*.08;head.rotation.x+=(py*.25-head.rotation.x)*.08}cat.rotation.z=m==='cute'?Math.sin(t*4)*.3:0;
   eyes.forEach(e=>e.scale.y=m==='yawn'||m==='cute'?.15:m==='ear'?.5:t%4<.12?.1:1)}
  R.render(S,cam);requestAnimationFrame(loop)}
 H=[{b:Array(81).fill(0),move:-1,turn:1,cb:0,cw:0}];makeCat();draw();menu();requestAnimationFrame(loop);
