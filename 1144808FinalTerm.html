@@ -34,7 +34,7 @@ h1{color:#ffb84d;margin:0 0 10px}
 <div id="hud"><div id="info"></div><div>貓奴化指數 <meter id="idx" min="0" max="100" value="50"></meter> <span id="pct"></span></div><div id="love"></div><div id="say"></div></div>
 <div id="bar">
 <div>回放 <input id="rp" type="range" min="0" value="0" aria-label="歷史棋步"> <span id="rpt"></span></div>
-<button id="pass">虛手</button><button id="undo">悔棋</button><button id="again">重來</button><button id="resign">認輸</button><button id="score" hidden>確認死子並計分</button><button id="resume" hidden>有爭議，繼續下</button><button id="num">手順</button><button id="top">俯視</button><button id="mute">靜音</button><button id="spd">速度 ×1</button><button id="help">規則</button><button id="quit">退出遊戲</button>
+<button id="pass">虛手</button><button id="undo">悔棋</button><button id="again">重來</button><button id="resign">認輸</button><button id="score" hidden>確認死子並計分</button><button id="resume" hidden>有爭議，繼續下</button><button id="num">手順</button><button id="hint" style="display:none">提示</button><button id="top">俯視</button><button id="mute">靜音</button><button id="spd">速度 ×1</button><button id="help">規則</button><button id="quit">退出遊戲</button>
 </div>
 <div id="cg"></div>
 <div id="modal"><div id="box"></div></div>
@@ -66,7 +66,7 @@ function think({b,seen,hard,passed,ms}){
  let cand=[];for(let i=0;i<81;i++){const r=play(b,i,2);if(!r||seen.includes(r.b.join(''))||isEye(b,i,2))continue;
   const hv=hval(b,i,2,r);if(!open.has(i)&&!r.cap&&!hv.save&&!hv.atari)continue;cand.push({i,b:r.b,h:hv.h})}
  const a=area(b);if(!cand.length||(passed&&a[2]+KOMI>a[1]&&!regions(b).some(r=>!r.owner)))return -1;
- if(!hard){cand.forEach(m=>m.v=Math.min(m.h,.15)+Math.random()*.3);return cand.sort((p,q)=>q.v-p.v)[0].i}
+ if(!hard){cand.forEach(m=>m.v=Math.min(m.h,.15)*.6+Math.random()*.4);return cand.sort((p,q)=>q.v-p.v)[0].i}
  const end=Date.now()+(ms||3000),root={b,c:2,kids:[],un:cand.slice().sort((p,q)=>p.h-q.h),n:0,w:0};
  while(Date.now()<end)for(let k=0;k<20;k++){let nd=root;
   for(;;){if(nd.un===null)nd.un=gen(nd.b,nd.c);
@@ -129,7 +129,7 @@ let cat,tail,eyes=[],kind='橘貓',mood={t:0,type:''};
 let paws=[],held,head,px=0,py=0;addEventListener('pointermove',e=>{px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1});
 function setPaw(p,v){p.g.position.copy(v);const a=new THREE.Vector3(p.s*2.2,-.6,0),d=v.clone().sub(a);p.arm.position.copy(a).addScaledVector(d,.5);p.arm.scale.y=d.length();p.arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
 const STR={橘貓:0xc2703a,黑貓:0,白貓:0,三花貓:0,賓士貓:0};
-let tailMesh,tailTip;
+let tailMesh,tailTip,crownG,pacG,bibG;const BIB={橘貓:0xbfe3ff,黑貓:0xfff0a8,白貓:0xffc9dd,三花貓:0xc9f2d0,賓士貓:0xe3d4ff};
 const hx=c=>'#'+c.toString(16).padStart(6,'0');
 const furM=(c,map)=>{const o={color:c,roughness:.92,metalness:0,sheen:new THREE.Color(0x5a3a28)};if(map)o.map=map;return new THREE.MeshPhysicalMaterial(o)};
 function decal(parent,map,dir,rx,ry,rz,w,hh,rot=0){const d=new THREE.Vector3(...dir).normalize(),n=new THREE.Vector3(d.x/rx,d.y/ry,d.z/rz).normalize(),g=new THREE.Group();
@@ -151,15 +151,28 @@ function makeCat(){if(cat)S.remove(cat);cat=new THREE.Group();eyes=[];const[c,w]
   B(hd,.75,W,s*.45,-.7,2.3,1,.75,.6);B(hd,.4,mat(0xff8fae),s*1.9,-.45,2.1,1,.6,.4);
   for(const k of[-.2,.2]){const q=new THREE.Mesh(new THREE.BoxGeometry(2,.04,.04),mat(0xffffff));q.position.set(s*2.2,-.7+k,2.6);q.rotation.z=s*k;hd.add(q)}}
  B(hd,.22,mat(0xff6f91),0,-.35,2.85);B(hd,.3,mat(0xb5446a),0,-1.25,2.45,1.3,.6,.5);
- const gold=mat(0xffd23f,{emissive:0x664400}),rim=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.45,20),gold);rim.position.y=2.75;hd.add(rim);
- for(let k=0;k<5;k++){const a=k*1.256,q=new THREE.Mesh(new THREE.ConeGeometry(.28,.75,16),gold);q.position.set(Math.sin(a)*.85,3.3,Math.cos(a)*.85);hd.add(q);B(hd,.13,mat(0xff4f8b),Math.sin(a)*.85,3.75,Math.cos(a)*.85)}
+ crownG=new THREE.Group();hd.add(crownG);const gold=mat(0xffd23f,{emissive:0x664400}),rim=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.45,20),gold);rim.position.y=2.75;crownG.add(rim);
+ for(let k=0;k<5;k++){const a=k*1.256,q=new THREE.Mesh(new THREE.ConeGeometry(.28,.75,16),gold);q.position.set(Math.sin(a)*.85,3.3,Math.cos(a)*.85);crownG.add(q);B(crownG,.13,mat(0xff4f8b),Math.sin(a)*.85,3.75,Math.cos(a)*.85)}
+ pacG=new THREE.Group();pacG.position.set(.2,2.6,.4);pacG.rotation.set(-.25,0,.18);pacG.scale.setScalar(1.5);hd.add(pacG);
+ {const pm=mat(0xff9ec7,{shininess:90,specular:0xffffff}),bl=mat(0x7fd6ff,{shininess:90,specular:0xffffff});
+  const sd=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.16,32),pm);sd.rotation.x=Math.PI/2;sd.position.y=.7;pacG.add(sd);
+  for(const s of[-1,1]){const ho=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.2,12),mat(0xffe3f0));ho.rotation.x=Math.PI/2;ho.position.set(s*.5,.7,0);pacG.add(ho)}
+  const rg=new THREE.Mesh(new THREE.TorusGeometry(.5,.12,14,28),bl);rg.position.set(0,.7,.3);pacG.add(rg);B(pacG,.4,mat(0xffe0a3),0,.7,-.45,1,1,1.2)}
+ pacG.visible=false;
+ bibG=new THREE.Group();cat.add(bibG);
+ {const bm=mat(BIB[kind],{shininess:10}),pk=mat(0xff8fb4),bb=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),bm);bb.scale.set(1.5,1.55,.2);bb.position.set(0,-1,1.95);bibG.add(bb);
+  for(let k=0;k<11;k++){const a=Math.PI*(1+k/10);B(bibG,.16,bm,Math.cos(a)*1.5,-1+Math.sin(a)*1.55,1.95)}
+  B(bibG,.34,pk,0,-1.15,2.15,1.2,.9,.3);[-.5,-.17,.17,.5].forEach(x=>B(bibG,.13,pk,x,Math.abs(x)<.3?-.62:-.8,2.15,1,1,.4));
+  for(const s of[-1,1])B(bibG,.28,pk,s*.3,.1,1.9,1,.8,.5);B(bibG,.15,pk,0,.1,2.0)}
+ bibG.visible=false;
  if(st){const sh=hx(st);decal(hd,paint(128,64,g=>{g.strokeStyle=sh;g.lineCap='round';g.lineWidth=10;g.globalAlpha=.85;for(const x of[34,64,94]){g.beginPath();g.moveTo(x,10);g.lineTo(x,x===64?46:36);g.stroke()}}),[0,.85,.5],3.105,2.565,2.43,1.9,.95)}
  if(kind==='三花貓'){B(hd,1,furM(0xeba55c),-1.5,.9,1.4,1.15,.85,.5);B(hd,1,furM(0x2d2a2e),1.6,1.1,1.3,1,.8,.5);B(cat,1.4,furM(0xeba55c),2,-1.5,.9,1,1.2,.7);B(cat,1.2,furM(0x2d2a2e),-2.3,-2.5,.9,1,1.2,.6)}
  paws=[-1,1].map(s=>{const g=new THREE.Group();B(g,1,W,0,0,0,1,.75,1.2);for(const k of[-.5,0,.5])B(g,.38,W,k,-.05,1.0);cat.add(g);const arm=new THREE.Mesh(new THREE.CylinderGeometry(.65,.8,1,16),F);cat.add(arm);const p={g,arm,s,rest:new THREE.Vector3(s*3.2,-1.6,3.6)};setPaw(p,p.rest);return p});
  held=ball(paws[1].g,.43,0xfff6ea,0,-.6,.3,1,.55,1);held.visible=false;
  const tT=paint(256,16,g=>{g.fillStyle=ch;g.fillRect(0,0,256,16);if(st){g.fillStyle=hx(st);for(let x=20;x<256;x+=32)g.fillRect(x,0,12,16)}});
  tail=new THREE.Group();tail.position.set(2.2,-4,-1.2);cat.add(tail);tailMesh=new THREE.Mesh(new THREE.BufferGeometry(),furM(0xffffff,tT));tail.add(tailMesh);tailTip=B(tail,.17,F,0,0,0);updateTail(0);
- cat.position.set(0,1.5,-9);S.add(cat)}
+ cat.position.set(0,1.5,-9);S.add(cat);setHat()}
+function setHat(){if(crownG)crownG.visible=hard;if(pacG)pacG.visible=!hard;if(bibG)bibG.visible=!hard;$('hint').style.display=hard?'none':''}
 /* ===== 棋子 ===== */
 let vt=50,vd=50,spd=1,token=0,tweens=[],drop=null,shake=0,marks={},born=0;
 const tween=(d,f,done)=>tweens.push({d,f,done,t:0,k:token});
@@ -188,10 +201,10 @@ function refresh(){const s=cur();$('rp').max=H.length-1;$('rp').value=H.length-1
  const nm=H.length-1,a=area(s.b);vt=nm<6?50:Math.max(0,Math.min(100,50+(a[2]+KOMI*Math.min(1,nm/40)-a[1])*2));
  $('info').textContent=`${kind}｜提子：你 ${s.cb}、貓皇 ${s.cw}｜`+(mode==='mark'?'點棋子標記死子':mode==='over'?'對局結束':s.turn===1?'輪到你（黑）':'貓皇思考中…');
  $('score').hidden=$('resume').hidden=mode!=='mark';draw()}
-function stopAI(){token++;drop=null;if(paws[1]){held.visible=false;setPaw(paws[1],paws[1].rest)}if(worker)worker.terminate();worker=null}
-function newGame(){vd=50;cgOff();love=0;cgDone=false;updateLove();stopAI();dead.clear();H=[{b:Array(81).fill(0),turn:1,cb:0,cw:0,move:-1,passes:0}];mode='play';tense=false;say(CATS[kind][2]);born=0;stamp.visible=false;$('modal').style.display='none';refresh();resetIdle()}
+function stopAI(){token++;clearHint();if(hw){hw.terminate();hw=null}drop=null;if(paws[1]){held.visible=false;setPaw(paws[1],paws[1].rest)}if(worker)worker.terminate();worker=null}
+function newGame(){vd=50;cgOff();love=0;cgDone=false;updateLove();stopAI();dead.clear();H=[{b:Array(81).fill(0),turn:1,cb:0,cw:0,move:-1,passes:0}];mode='play';tense=false;say(hard?CATS[kind][2]:'喵嗚～小貓咪會陪你慢慢玩喔～');setHat();born=0;stamp.visible=false;$('modal').style.display='none';refresh();resetIdle()}
 function resetIdle(){clearTimeout(idle);idle=setTimeout(()=>{if(mode==='play'&&cur().turn===1){say('哈～欠……人類你睡著了嗎？');mood={t:2,type:'yawn'}}},20000)}
-function move(i){const s=cur(),c=s.turn;let n={...s,turn:3-c,move:i,passes:0};
+function move(i){clearHint();const s=cur(),c=s.turn;let n={...s,turn:3-c,move:i,passes:0};
  if(i<0){n.passes=s.passes+1;say(c===1?'虛手？你沒招了吧。':'本喵虛手。你也虛手就結算。')}
  else{const r=play(s.b,i,c);if(!r||H.some(h=>h.b.join('')===r.b.join(''))){say(r?'打劫：不能立刻回到先前的盤面喵。':'這裡不能下（禁著點）喵。');return}
   s.b.forEach((q,p)=>{if(q&&!r.b[p])fly(at(p),new THREE.Vector3(c===1?-6:6,.3,2.5),'#fff0a0',.9,3)});n.b=r.b;n[c===1?'cb':'cw']+=r.cap;tone(c===1?220:330,.12,'square',.12,90);
@@ -279,6 +292,13 @@ function grabFish(e){if(!fishG.visible||fish.drag||fish.p<0)return false;aim(e);
  fish.drag=true;cv.setPointerCapture(e.pointerId);fishG.scale.setScalar(1.6);showLove(0);return true}
 function dragFish(e){aim(e);const p=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),4),new THREE.Vector3());if(p){fishG.position.copy(p);fishG.scale.setScalar(1.6);fishG.rotation.y=0}}
 function dropFish(e){fish.drag=false;aim(e);if(ray.intersectObject(cat,true).length)feed();else showLove(1500)}
+let hintMesh,hw;
+function clearHint(){if(hintMesh){S.remove(hintMesh);hintMesh=null}}
+function hint(){if(hard||mode!=='play'||cur().turn!==1||!live()||hw)return;say('小貓教練想想……');const sw=b=>b.map(x=>x?3-x:0),swp=s=>s.split('').map(x=>x==='0'?'0':3-x).join('');
+ hw=new Worker(workerURL);const k=token;hw.onmessage=e=>{hw.terminate();hw=null;if(k!==token||mode!=='play')return;clearHint();if(e.data<0){say('提示：這裡可以考慮虛手喵。');return}
+  hintMesh=new THREE.Mesh(new THREE.RingGeometry(.3,.5,32),new THREE.MeshBasicMaterial({color:0x7fffd4,transparent:true,side:THREE.DoubleSide,depthWrite:false}));hintMesh.rotation.x=-Math.PI/2;hintMesh.position.copy(at(e.data));hintMesh.position.y=.5;S.add(hintMesh);say('提示：試試發光的圈圈位置！')};
+ hw.postMessage({b:sw(cur().b),seen:H.map(x=>swp(x.b.join(''))),hard:true,passed:cur().passes>0,ms:1500})}
+$('hint').onclick=hint;
 function popHearts(){const v=new THREE.Vector3(0,4.5,-8.6).project(cam),x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight;for(let k=0;k<8;k++){const s=document.createElement('span');s.className='pop';s.textContent='♥';s.style.left=x+(Math.random()-.5)*140+'px';s.style.top=y+(Math.random()-.5)*60+'px';s.style.animationDelay=k*.08+'s';document.body.append(s);setTimeout(()=>s.remove&&s.remove(),2400)}}
 function feed(){if(mode!=='play'||cur().turn!==1){say(pick(['喵！先等我下完這棋','喵！先等我思考一下']));mood={t:1.5,type:'wag'};showLove(1500);return}
  love=Math.min(5,love+1);fish.p=-1;fish.next=5;fishG.visible=false;showLove(love>=5?4000:2400);mood={t:1.4,type:'chew'};popHearts();tone(880,.3,'sine',.1,1320);updateLove();
@@ -303,7 +323,7 @@ onresize=resize;resize();
 let last=0;
 function loop(ms){const t=ms/1000,dt=t-last;last=t;const d=Math.max(17,13/cam.aspect);
  cam.position.set(d*Math.sin(yaw)*Math.cos(pitch),d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch));cam.lookAt(0,pitch>1.4?0:1.5,pitch>1.4?0:-2);
- earth.rotation.y=t*.15;fishTick(t,Math.min(dt,.1));vd+=(vt-vd)*Math.min(1,dt*1.2);$('idx').value=vd;$('pct').textContent=Math.round(vd)+'%';ears.forEach((e,i)=>{const z=Math.max(0,Math.min(1,(vd-50)*.32-i));e.scale.setScalar(z||.0001);e.visible=z>.01});if(lastGlow){const k=Math.sin(t*3);lastGlow.material.opacity=.65+.35*k;if(lastMat)lastMat.emissiveIntensity=.7+.3*k}if(tailMesh)updateTail(t);clouds.rotation.y=t*.05;const step=Math.min(dt,.05)*spd;
+ earth.rotation.y=t*.15;fishTick(t,Math.min(dt,.1));vd+=(vt-vd)*Math.min(1,dt*1.2);$('idx').value=vd;$('pct').textContent=Math.round(vd)+'%';ears.forEach((e,i)=>{const z=Math.max(0,Math.min(1,(vd-50)*.32-i));e.scale.setScalar(z||.0001);e.visible=z>.01});if(hintMesh)hintMesh.material.opacity=.5+.5*Math.sin(t*5);if(lastGlow){const k=Math.sin(t*3);lastGlow.material.opacity=.65+.35*k;if(lastMat)lastMat.emissiveIntensity=.7+.3*k}if(tailMesh)updateTail(t);clouds.rotation.y=t*.05;const step=Math.min(dt,.05)*spd;
  tweens.slice().forEach(w=>{w.t+=step;const q=Math.min(1,w.t/w.d),live_=w.k===undefined||w.k===token;if(live_)w.f(q);if(q>=1||!live_){tweens.splice(tweens.indexOf(w),1);if(live_&&w.done)w.done()}});
  if(drop&&marks[drop.i]){drop.t+=step;const q=Math.min(1,drop.t/.35);marks[drop.i].position.y=.15+4*(1-q*q);if(q>=1)drop=null}
  if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;shake-=step}
