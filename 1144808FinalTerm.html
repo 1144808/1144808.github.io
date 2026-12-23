@@ -239,8 +239,8 @@ function finish(win,detail){stopAI();mode='over';tense=false;refresh();mood={t:9
  say(win?'喵嗚～再陪本喵下一盤嘛～ 喵喵！':'全人類，開罐頭吧！');
  setTimeout(()=>{if(mode==='over')ask(win?'你贏了！貓皇撒嬌中 🐾':'地球淪陷，全人類成為貓奴 🐾',detail,[['再來一局',newGame],['查看棋譜',()=>{}],['退出遊戲',menu]])},1500)}
 function ask(title,text,btns){const box=$('box');box.innerHTML=`<h1>${title}</h1><p>${text}</p>`;btns.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('modal').style.display='none';f()};box.append(b)});$('modal').style.display='flex'}
-function menu(){cgOff();stopAI();clearTimeout(timer);clearTimeout(idle);mode='menu';ask('貓皇降臨：地球貓奴保衛戰','巨大貓皇要用九路圍棋把人類變成貓奴！',[['開始遊戲',()=>{startAudio();pickCat()}]])}
-function pickCat(){ask('選擇貓皇花色','',Object.keys(CATS).map(k=>[k,()=>{kind=k;makeCat();meow();ask('選擇難度','你執黑先行。',[['挑戰貓皇',()=>{hard=true;kgInit();newGame()}],['幼貓試玩',()=>{hard=false;newGame()}]])}]))}
+function menu(){cgOff();stopAI();clearTimeout(timer);clearTimeout(idle);mode='menu';ask('貓皇降臨：地球貓奴保衛戰','巨大貓皇要用九路圍棋把人類變成貓奴！',[['開始遊戲',()=>{startAudio();const r=takeResume();if(r&&CATS[r.kind]){kind=r.kind;makeCat();hard=true;if(!kgPrepare()){kgInit();newGame()}}else pickCat()}]])}
+function pickCat(){ask('選擇貓皇花色','',Object.keys(CATS).map(k=>[k,()=>{kind=k;makeCat();meow();ask('選擇難度','你執黑先行。',[['挑戰貓皇',()=>{hard=true;if(kgPrepare())return;kgInit();newGame()}],['幼貓試玩',()=>{hard=false;newGame()}]])}]))}
 /* ===== 操作 ===== */
 const live=()=>+$('rp').value===H.length-1;
 $('pass').onclick=()=>{if(mode==='play'&&cur().turn===1&&live())move(-1)};
@@ -339,6 +339,12 @@ function kgFail(msg){if(KG.st==='failed')return;KG.st='failed';KG.note=msg;if(KG
 function kgCmd(c){return new Promise((res,rej)=>{const id=++KG.id;KG.wait[id]={res,rej};KG.w.postMessage(id+' '+c)})}
 async function kgSetup(){try{await kgCmd('boardsize 9');await kgCmd('kata-set-rules {"ko":"POSITIONAL","scoring":"AREA","tax":"NONE","suicide":false,"hasButton":false,"whiteHandicapBonus":"0","friendlyPassOk":false}');await kgCmd('komi '+KG.komi);await kgCmd('kata-set-params {"maxVisits":1000000,"maxTime":'+KG.time+'}');KG.st='ready';if(KG.res)KG.res();try{refresh()}catch(e){}}catch(e){kgFail('引擎設定失敗')}}
 function kgMsg(d){if(d.error)return kgFail(d.error);if(d.loaded)return kgSetup();if(d.line){const m=/^([=?])(\d+)\s*(.*)$/.exec(d.line);if(m&&KG.wait[m[2]]){const w=KG.wait[m[2]];delete KG.wait[m[2]];m[1]==='='?w.res(m[3].trim()):w.rej(new Error(m[3]))}}}
+function kgPrepare(){try{if((typeof crossOriginIsolated!=='undefined'&&crossOriginIsolated)||!('serviceWorker' in navigator)||sessionStorage.getItem('coiDone'))return false;
+ if(!(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))return false;
+ ask('正在準備 AI','貓皇正在磨爪子，請稍候……<br>頁面會自動重新整理一次。',[]);
+ navigator.serviceWorker.ready.then(()=>{try{sessionStorage.setItem('resume',JSON.stringify({kind}));sessionStorage.setItem('coiDone','1')}catch(e){}location.reload()});
+ setTimeout(()=>{$('modal').style.display='none';kgInit();newGame()},8000);return true}catch(e){return false}}
+function takeResume(){try{const r=sessionStorage.getItem('resume');if(!r)return null;sessionStorage.removeItem('resume');return JSON.parse(r)}catch(e){return null}}
 function kgInit(){if(KG.st!=='idle')return;
  try{if(typeof crossOriginIsolated==='undefined'||!crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw new Error('瀏覽器未啟用跨來源隔離');if(typeof Worker==='undefined')throw new Error('不支援背景工作程式');
   KG.st='loading';KG.p=new Promise(r=>KG.res=r);const th=Math.max(1,Math.min(4,((typeof navigator!=='undefined'&&navigator.hardwareConcurrency)||2)-2));
