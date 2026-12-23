@@ -38,7 +38,8 @@ h1{color:#ffb84d;margin:0 0 10px}
 </div>
 <div id="cg"></div>
 <div id="modal"><div id="box"></div></div>
-<script src="three.min.js"></script>
+<script src="1144808FinalTerm/three.min.js"></script>
+<script id="fb">window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"><\/script>')</script>
 <script>
 /* 跨來源隔離（KataGo 多執行緒需要）：用服務工作程式在 GitHub Pages 上啟用，第一次開啟會自動重新整理一次 */
 (()=>{try{if(typeof crossOriginIsolated!=='undefined'&&crossOriginIsolated)return;if(!('serviceWorker' in navigator)||!(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))return;
@@ -319,8 +320,8 @@ function feed(){if(mode!=='play'||cur().turn!==1){say(pick(['喵！先等我下�
 function startCG(){if(mode!=='play'||cur().turn!==1){setTimeout(startCG,800);return}
  mode='cg';cgOn=true;tense=false;const el=$('cg');el.innerHTML='';el.style.display='flex';requestAnimationFrame(()=>el.classList.add('on'));
  const name=CGN[kind],bg=document.createElement('div');bg.id='cgbg';el.append(bg);
- const a=new Image();a.onload=()=>bg.style.backgroundImage=`url(cg/${name}.jpg)`;
- a.onerror=()=>{const b=new Image();b.onload=()=>bg.style.backgroundImage=`url(cg/${name}.png)`;b.onerror=()=>{bg.classList.add('ph');bg.textContent='💗 CG・'+kind+' 💗\n（請把圖片放在 cg/'+name+'.jpg）'};b.src=`cg/${name}.png`};a.src=`cg/${name}.jpg`;
+ const a=new Image();a.onload=()=>bg.style.backgroundImage=`url(1144808FinalTerm/cg/${name}.jpg)`;
+ a.onerror=()=>{const b=new Image();b.onload=()=>bg.style.backgroundImage=`url(1144808FinalTerm/cg/${name}.png)`;b.onerror=()=>{bg.classList.add('ph');bg.textContent='💗 CG・'+kind+' 💗\n（請把圖片放在 1144808FinalTerm/cg/'+name+'.jpg）'};b.src=`1144808FinalTerm/cg/${name}.png`};a.src=`1144808FinalTerm/cg/${name}.jpg`;
  const cap=document.createElement('div');cap.id='cap';el.append(cap);const text=LINES[kind];let i=0,done=false;
  fadeBgm(0,1.5);
  cgT.fx=setInterval(()=>{const s=document.createElement('span');const hrt=Math.random()<.7;s.className=hrt?'hrt':'spk';s.textContent=hrt?'♥':'✦';s.style.left=Math.random()*100+'%';s.style.fontSize=(14+Math.random()*34)+'px';if(hrt){s.style.animationDuration=4+Math.random()*4+'s'}else{s.style.top=Math.random()*80+'%'}el.append(s);setTimeout(()=>s.remove&&s.remove(),8500)},260);
@@ -341,7 +342,7 @@ function kgMsg(d){if(d.error)return kgFail(d.error);if(d.loaded)return kgSetup()
 function kgInit(){if(KG.st!=='idle')return;
  try{if(typeof crossOriginIsolated==='undefined'||!crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw new Error('瀏覽器未啟用跨來源隔離');if(typeof Worker==='undefined')throw new Error('不支援背景工作程式');
   KG.st='loading';KG.p=new Promise(r=>KG.res=r);const th=Math.max(1,Math.min(4,((typeof navigator!=='undefined'&&navigator.hardwareConcurrency)||2)-2));
-  KG.w=new Worker('katago/katago-worker.js',{type:'module'});KG.w.onmessage=e=>kgMsg(e.data);KG.w.onerror=e=>kgFail('載入失敗'+(e&&e.message?'：'+e.message:''));
+  KG.w=new Worker('1144808FinalTerm/katago/katago-worker.js',{type:'module'});KG.w.onmessage=e=>kgMsg(e.data);KG.w.onerror=e=>kgFail('載入失敗'+(e&&e.message?'：'+e.message:''));
   KG.w.postMessage({cmd:'start',cfg:KGCFG.replace(/@T/g,th)});setTimeout(()=>{if(KG.st==='loading')kgFail('載入逾時')},60000)}catch(err){KG.st='idle';kgFail(err.message)}}
 async function kgBest(){const cmds=['clear_board'];for(let k=1;k<H.length;k++){const s=H[k];cmds.push('play '+(3-s.turn===1?'b':'w')+' '+(s.move<0?'pass':toG(s.move)))}cmds.push('genmove w');const rs=await Promise.all(cmds.map(kgCmd));return fromG(rs[rs.length-1])}
 function legalFor(mv,c){const r=play(cur().b,mv,c);return !!r&&!H.some(x=>x.b.join('')===r.b.join(''))}
