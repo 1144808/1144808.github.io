@@ -38,8 +38,12 @@ h1{color:#ffb84d;margin:0 0 10px}
 </div>
 <div id="cg"></div>
 <div id="modal"><div id="box"></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script>
 <script>
+/* 跨來源隔離（KataGo 多執行緒需要）：用服務工作程式在 GitHub Pages 上啟用，第一次開啟會自動重新整理一次 */
+(()=>{try{if(typeof crossOriginIsolated!=='undefined'&&crossOriginIsolated)return;if(!('serviceWorker' in navigator)||!(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))return;
+ const key='coiTried',go=()=>{if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload()}};
+ navigator.serviceWorker.register('sw.js').then(reg=>{const sw=reg.installing||reg.waiting||reg.active;if(sw.state==='activated'){if(!navigator.serviceWorker.controller)go()}else sw.addEventListener('statechange',()=>{if(sw.state==='activated')go()})}).catch(()=>{})}catch(e){}})();
 const $=id=>document.getElementById(id),N=9,KOMI=6.5;
 /* ===== 圍棋規則（AI Worker 共用） ===== */
 const NB=Array.from({length:81},(_,i)=>{const x=i%9,y=i/9|0,a=[];if(x)a.push(i-1);if(x<8)a.push(i+1);if(y)a.push(i-9);if(y<8)a.push(i+9);return a});
@@ -205,7 +209,7 @@ const cur=()=>H[H.length-1];
 function say(t){$('say').textContent=t}
 function refresh(){const s=cur();$('rp').max=H.length-1;$('rp').value=H.length-1;
  const nm=H.length-1,a=area(s.b);vt=nm<6?50:Math.max(0,Math.min(100,50+(a[2]+KOMI*Math.min(1,nm/40)-a[1])*2));
- $('info').textContent=`${kind}｜提子：你 ${s.cb}、貓皇 ${s.cw}｜`+(mode==='mark'?'點棋子標記死子':mode==='over'?'對局結束':s.turn===1?'輪到你（黑）':'貓皇思考中…');
+ $('info').textContent=`${kind}｜提子：你 ${s.cb}、貓皇 ${s.cw}｜`+(mode==='mark'?'點棋子標記死子':mode==='over'?'對局結束':s.turn===1?'輪到你（黑）':'貓皇思考中…')+(hard?(KG.st==='ready'?'｜AI：KataGo':KG.st==='loading'?'｜AI 載入中…':'｜AI：備援'):'');
  $('score').hidden=$('resume').hidden=mode!=='mark';draw()}
 function stopAI(){token++;clearHint();if(hw){hw.terminate();hw=null}drop=null;if(paws[1]){held.visible=false;setPaw(paws[1],paws[1].rest)}if(worker)worker.terminate();worker=null}
 function newGame(){vd=50;cgOff();love=0;cgDone=false;updateLove();stopAI();dead.clear();H=[{b:Array(81).fill(0),turn:1,cb:0,cw:0,move:-1,passes:0}];mode='play';tense=false;say(hard?CATS[kind][2]:'喵嗚～小貓咪會陪你慢慢玩喔～');setHat();born=0;stamp.visible=false;$('modal').style.display='none';refresh();resetIdle()}
@@ -220,9 +224,11 @@ function move(i){clearHint();const s=cur(),c=s.turn;let n={...s,turn:3-c,move:i,
  H.push(n);resetIdle();
  if(n.passes>=2){mode='mark';estimateDead();say('雙方虛手。請確認死子（已自動預估）。')}
  refresh();if(c===1&&i>=0){drop={i,t:0};setTimeout(()=>burst(i),350)}if(mode==='play'&&n.turn===2)askAI()}
-function askAI(){const k=++token,t0=Date.now();if(worker)worker.terminate();worker=new Worker(workerURL);
- worker.onmessage=e=>{worker.terminate();worker=null;setTimeout(()=>{if(k!==token||mode!=='play')return;e.data<0?move(-1):catPlace(e.data,()=>{move(e.data);if(mode==='play'&&!cur().passes)$('say').textContent+='　輪到你了！'})},Math.max(0,900/spd-(Date.now()-t0)))};
- say('貓皇的回合：讓本喵想想……');worker.postMessage({b:cur().b,seen:H.map(h=>h.b.join('')),hard,passed:cur().passes>0})}
+function askAI(){const k=++token,t0=Date.now();if(worker)worker.terminate();worker=null;say('貓皇的回合：讓本喵想想……');
+ const go=mv=>setTimeout(()=>{if(k!==token||mode!=='play')return;mv<0?move(-1):catPlace(mv,()=>{move(mv);if(mode==='play'&&!cur().passes)$('say').textContent+='　輪到你了！'})},Math.max(0,900/spd-(Date.now()-t0)));
+ const old=()=>{if(k!==token)return;worker=new Worker(workerURL);worker.onmessage=e=>{worker.terminate();worker=null;go(e.data)};worker.postMessage({b:cur().b,seen:H.map(h=>h.b.join('')),hard,passed:cur().passes>0})};
+ const kata=()=>{if(k!==token)return;if(!(hard&&KG.st==='ready'))return old();kgBest().then(mv=>{if(k!==token)return;if(mv<0||legalFor(mv,2))go(mv);else{KG.note='引擎走法不符本遊戲規則，此步改用備援 AI';old()}}).catch(e=>{kgFail('引擎出錯');old()})};
+ if(hard&&KG.st==='loading'){say('貓皇正在磨爪子（載入 AI）……');KG.p.then(kata)}else kata()}
 function estimateDead(){const b=cur().b,own=Array(81).fill(0),T=300;for(let t=0;t<T;t++){const f=playout(b.slice(),t%2+1),o=f.slice();regions(f).forEach(r=>r.s.forEach(i=>o[i]=r.owner));o.forEach((c,i)=>own[i]+=c===1?1:c===2?-1:0)}
  dead.clear();b.forEach((c,i)=>{if(c&&own[i]/T*(c===1?1:-1)<-.4)dead.add(i)})}
 function score(){const s=cur(),b=s.b.slice();let black=s.cb,white=s.cw+KOMI;dead.forEach(i=>{b[i]===1?white++:black++;b[i]=0});
@@ -233,7 +239,7 @@ function finish(win,detail){stopAI();mode='over';tense=false;refresh();mood={t:9
  setTimeout(()=>{if(mode==='over')ask(win?'你贏了！貓皇撒嬌中 🐾':'地球淪陷，全人類成為貓奴 🐾',detail,[['再來一局',newGame],['查看棋譜',()=>{}],['退出遊戲',menu]])},1500)}
 function ask(title,text,btns){const box=$('box');box.innerHTML=`<h1>${title}</h1><p>${text}</p>`;btns.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('modal').style.display='none';f()};box.append(b)});$('modal').style.display='flex'}
 function menu(){cgOff();stopAI();clearTimeout(timer);clearTimeout(idle);mode='menu';ask('貓皇降臨：地球貓奴保衛戰','巨大貓皇要用九路圍棋把人類變成貓奴！',[['開始遊戲',()=>{startAudio();pickCat()}]])}
-function pickCat(){ask('選擇貓皇花色','',Object.keys(CATS).map(k=>[k,()=>{kind=k;makeCat();meow();ask('選擇難度','你執黑先行。',[['挑戰貓皇',()=>{hard=true;newGame()}],['幼貓試玩',()=>{hard=false;newGame()}]])}]))}
+function pickCat(){ask('選擇貓皇花色','',Object.keys(CATS).map(k=>[k,()=>{kind=k;makeCat();meow();ask('選擇難度','你執黑先行。',[['挑戰貓皇',()=>{hard=true;kgInit();newGame()}],['幼貓試玩',()=>{hard=false;newGame()}]])}]))}
 /* ===== 操作 ===== */
 const live=()=>+$('rp').value===H.length-1;
 $('pass').onclick=()=>{if(mode==='play'&&cur().turn===1&&live())move(-1)};
@@ -245,7 +251,7 @@ $('help').onclick=()=>ask('規則說明',`<div style="text-align:left;font-size:
 <b>■ 怎麼玩</b><br>棋盤有 9×9 條線，棋子下在線和線的交叉點上。你執黑先下，貓皇執白，輪流各下一手。點交叉點就能落子，不想下就按「虛手」。目標是圍住比對手更多的空地。<br><br>
 <b>■ 怎麼吃子</b><br>棋子上下左右緊貼的空位叫「氣」。把對方一串棋的氣全部堵住，就能把它們吃掉拿走。你只剩最後一口氣時，下一步就會被吃，小心！<br><br>
 <b>■ 不能下的地方</b><br>1. 自己下進去就沒氣，又吃不到對方的子，這手不能下。<br>2. 不能讓棋盤回到以前出現過的樣子。例如你剛被吃一子，不能馬上吃回去，要先在別處下一手。<br><br>
-<b>■ 怎麼算輸贏</b><br>雙方連續按虛手，棋局就結束。接著要確認「死子」，也就是已經救不活的棋，系統會先幫你猜好，你可以點棋子修正，再按「確認死子並計分」。<br>分數 ＝ 圍住的空點數 ＋ 吃掉的子數（含死子）。白棋再加 6.5 分。分數高的人贏。同時碰到黑白兩色的空點，不算任何人的地。<br><br>
+<b>■ 怎麼算輸贏</b><br>雙方連續按虛手，棋局就結束。接著要確認「死子」，也就是已經救不活的棋，系統會先幫你猜好，你可以點棋子修正，再按「確認死子並計分」。<br>分數 ＝ 圍住的空點數 ＋ 吃掉的子數（含死子）。白棋再加 6.5 分（貼目）。這個數字是參考台灣常見的十九路貼目，九路沒有統一標準。分數高的人贏。同時碰到黑白兩色的空點，不算任何人的地。<br><br>
 <b>■ 餵魚小遊戲</b><br>你下滿 5 手後，星空會飄過一條魚，抓住它拖到貓皇身上就能餵食，貓皇會越來越喜歡你，但不會因此放水喔。<br><br>
 <b>■ 名詞解釋</b><br>
 <b>氣</b>：棋子旁邊的空位，是棋子的「呼吸口」。<br>
@@ -257,7 +263,7 @@ $('help').onclick=()=>ask('規則說明',`<div style="text-align:left;font-size:
 <b>死子</b>：留在棋盤上、但已經救不活的棋子，算分時視為被吃掉。<br>
 <b>目</b>：圍住的一個空點算一目，也是計分的單位。<br>
 <b>貼目</b>：黑棋先下有優勢，所以白棋先加分補償，這裡是 6.5 目，半目是為了不會平手。<br>
-<b>比目法</b>：台灣常見的算法，用「空點＋吃掉的子」來比分。
+<b>比目法</b>：台灣常見的算法，用「空點＋吃掉的子」來比分。<br><br><b>■ 關於 AI</b><br>「挑戰貓皇」在瀏覽器支援時使用開源的 KataGo（MIT 授權）；不支援時自動改用備援 AI，畫面上方會顯示目前使用哪一種。詳見 README。
 </div>`,[['知道了',()=>{}]]);
 $('score').onclick=score;
 $('resume').onclick=()=>{mode='play';dead.clear();cur().passes=0;refresh();if(cur().turn===2)askAI()};
@@ -324,6 +330,21 @@ function startCG(){if(mode!=='play'||cur().turn!==1){setTimeout(startCG,800);ret
  el.onclick=()=>{if(!done){clearInterval(cgT.iv);cap.textContent=text;fin(3500)}else endCG()}}
 function cgOff(quiet){clearInterval(cgT.fx);clearInterval(cgT.bell);clearInterval(cgT.iv);clearTimeout(cgT.auto);if(!cgOn)return;cgOn=false;const el=$('cg');el.classList.remove('on');setTimeout(()=>{if(!cgOn)el.style.display='none'},1000);fadeBgm(1,2.5)}
 function endCG(){if(!cgOn)return;cgOff();if(mode==='cg')mode='play';say('……繼續下棋，別得意喵。');refresh()}
+/* ===== KataGo（神經網路 AI，失敗時自動退回備援 AI） ===== */
+const KG={st:'idle',w:null,id:0,wait:{},note:'',time:3,komi:7};
+const GL='ABCDEFGHJ',toG=i=>GL[i%9]+((i/9|0)+1),fromG=s=>/pass/i.test(s)?-1:(+s.slice(1)-1)*9+GL.indexOf(s[0].toUpperCase());
+const KGCFG="logToStderr = true\nreportAnalysisWinratesAs = BLACK\nnumSearchThreads = @T\nnnMaxBatchSize = @T\nnnMutexPoolSizePowerOfTwo = 10\nnodeTableShardsPowerOfTwo = 11\nnnCacheSizePowerOfTwo = 14\nnnRandomize = true\nponderingEnabled = false\nallowResignation = false\nlogSearchInfo = false\nlogAllGTPCommunication = false\nrules = japanese\nmaxVisits = 500";
+function kgFail(msg){if(KG.st==='failed')return;KG.st='failed';KG.note=msg;if(KG.w){KG.w.terminate();KG.w=null}for(const k in KG.wait)KG.wait[k].rej(new Error(msg));KG.wait={};if(KG.res)KG.res();try{refresh();if(hard)setTimeout(()=>say('（已改用備援 AI：'+msg+'）'),0)}catch(e){}}
+function kgCmd(c){return new Promise((res,rej)=>{const id=++KG.id;KG.wait[id]={res,rej};KG.w.postMessage(id+' '+c)})}
+async function kgSetup(){try{await kgCmd('boardsize 9');await kgCmd('kata-set-rules {"ko":"POSITIONAL","scoring":"AREA","tax":"NONE","suicide":false,"hasButton":false,"whiteHandicapBonus":"0","friendlyPassOk":false}');await kgCmd('komi '+KG.komi);await kgCmd('kata-set-params {"maxVisits":1000000,"maxTime":'+KG.time+'}');KG.st='ready';if(KG.res)KG.res();try{refresh()}catch(e){}}catch(e){kgFail('引擎設定失敗')}}
+function kgMsg(d){if(d.error)return kgFail(d.error);if(d.loaded)return kgSetup();if(d.line){const m=/^([=?])(\d+)\s*(.*)$/.exec(d.line);if(m&&KG.wait[m[2]]){const w=KG.wait[m[2]];delete KG.wait[m[2]];m[1]==='='?w.res(m[3].trim()):w.rej(new Error(m[3]))}}}
+function kgInit(){if(KG.st!=='idle')return;
+ try{if(typeof crossOriginIsolated==='undefined'||!crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw new Error('瀏覽器未啟用跨來源隔離');if(typeof Worker==='undefined')throw new Error('不支援背景工作程式');
+  KG.st='loading';KG.p=new Promise(r=>KG.res=r);const th=Math.max(1,Math.min(4,((typeof navigator!=='undefined'&&navigator.hardwareConcurrency)||2)-2));
+  KG.w=new Worker('katago/katago-worker.js',{type:'module'});KG.w.onmessage=e=>kgMsg(e.data);KG.w.onerror=e=>kgFail('載入失敗'+(e&&e.message?'：'+e.message:''));
+  KG.w.postMessage({cmd:'start',cfg:KGCFG.replace(/@T/g,th)});setTimeout(()=>{if(KG.st==='loading')kgFail('載入逾時')},60000)}catch(err){KG.st='idle';kgFail(err.message)}}
+async function kgBest(){const cmds=['clear_board'];for(let k=1;k<H.length;k++){const s=H[k];cmds.push('play '+(3-s.turn===1?'b':'w')+' '+(s.move<0?'pass':toG(s.move)))}cmds.push('genmove w');const rs=await Promise.all(cmds.map(kgCmd));return fromG(rs[rs.length-1])}
+function legalFor(mv,c){const r=play(cur().b,mv,c);return !!r&&!H.some(x=>x.b.join('')===r.b.join(''))}
 function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 onresize=resize;resize();
 let last=0;
